@@ -667,4 +667,4 @@ PDF input and shell is restricted, so the check could not be completed here.
 **Also this day:** commit "drop gitignore rule that excluded the source PDFs" is local only; push returned 403 (Claude GitHub App lost access to the repo).
 
 ## 2026-12-01 (later) — Correction: Finacle is a direct DB read
-Owner clarified: Finacle data must be fetched from the Finacle DB; there is no API and no Integrator. Updated OPEN_POINTS (Q23 narrowed to DB access details), Decision 022 (+ note on Decision 009), STANDING_DECISIONS, NEXT_STEPS, CURRENT_STATE. No code changed.
+Owner clarified: Finacle data must be fetched from the Finacle DB; there is no API and no Integrator. Updated OPEN_POINTS (Q23 narrowed to DB access details), Decision 022 (+ note on Decision 005), STANDING_DECISIONS, NEXT_STEPS, CURRENT_STATE. No code changed.

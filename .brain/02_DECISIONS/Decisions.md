@@ -291,4 +291,4 @@
 * **Consequences / Rationale:** Matches the field map in `03_SYSTEM/Finacle_Data_Gap_Analysis.md` (AUTO / HYBRID / manual). When the key is known, add a Finacle key column to `eoi_borrower` and pass it to the adapter. The owner's view is that the build is easy and the schedule depends on the team's answers (OPEN_POINTS Q23a and the blockers).
 * **Status:** Proposed (awaiting FCC / DIT answer).
 
-* **Update 2026-12-01:** Decision 009's second option (Finacle Integrator REST/SOAP) is **not applicable**; the transport is a database read only. The `FinacleDataSource` interface stays (it keeps the mock for H2 laptops), but no API client is built.
+* **Update 2026-12-01:** Decision 005's second option (Finacle Integrator REST/SOAP) is **not applicable**; the transport is a database read only. The `FinacleDataSource` interface stays (it keeps the mock for H2 laptops), but no API client is built.
