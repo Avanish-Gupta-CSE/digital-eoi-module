@@ -1,6 +1,6 @@
 # NEXT_STEPS
 
-Last updated: 2026-11-28
+Last updated: 2026-12-01
 
 ## Status
 
@@ -10,7 +10,7 @@ Last updated: 2026-11-28
 - Full Maker entry/edit (`/reports/{id}/edit`) for Parts I–II + Parts I.III–I.V and III–VI child-row add/delete + Part VI `ConductScoringService` auto-grader
 - Bank SSO (`GET /entry?Value=...` AES-GCM) + `HRMS_DBA` lookup + dev/UAT OTP login (`/login`, test OTP `123456`)
 - Oracle UAT Docker support (`uco-oracle-free`, `db_migrations/`, `scripts/dev-start.sh`) and H2 laptop profile (`h2`)
-- **45 tests pass** (`mvn -o clean test`) and `check-guardrails.sh` is green. What remains is bank-gated (live Finacle adapter, lender transmission channel, Annex I/III scope) — see below.
+- **57 tests pass** (`mvn -o clean test`) and `check-guardrails.sh` is green. What remains is bank-gated (live Finacle adapter, lender transmission channel, Annex I/III scope) — see below.
 
 > **RBI Circular verified (2026-11-27):** `.brain/01_Business_Requirement/RBI_Circular.pdf` is the
 > correct 57-page `RBI/DOR/2025-26/159` (*Commercial Banks – Transfer and Distribution of Credit Risk
@@ -27,6 +27,21 @@ Last updated: 2026-11-28
 | #4 Quarterly calendar | `eoi.current-quarter` property | the scheduler |
 | #5 ₹5 crore threshold | `eoi.borrower-threshold-amount` | confirming the population rule |
 | #6 Non-Finacle data | maker entry forms now exist | external sources if preferred |
+
+## Next for the agent team
+Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were right; reporting and scope rules tightened. Re-run once on a paid-plan model to confirm the `SECURITY` block now appears. Re-open was then built here by hand (`POST /reports/{id}/reopen`, checker only, APPROVED to RETURNED, reason 10-500 characters, audit `REOPEN`; the preparer may not re-open, same rule as approve). That choice is a working default: **owner to confirm**. The nobody-signed-in fail-open is closed (2026-11-28): all five workflow POSTs refuse when no officer is signed in, so on the h2 profile a developer signs in through dev login (`uco.sso.dev-login-enabled`) to approve, return, re-open, submit or sync.
+
+> **Before building further, get the bank's answers in `OPEN_POINTS.md` (blockers: 1, 2, 3, 4, 6, 8, 10, 11, 13, 23, 23a).**
+> **Now (2026-12-01):** the owner takes Q23a (Finacle lookup key) to the Chief Manager, who consults the FCC department. Nothing is built until it is answered; then add a key column to `eoi_borrower` and wire the adapter.
+
+## Review gaps still open (found 2026-11-28, not fixed: they need an owner or bank decision)
+1. **No row-level access control:** any signed-in officer sees and edits every borrower's report. UcoRealtyStaff scopes by SOL/zone; the EoI scoping rule (branch, zone, head office) is not defined.
+2. ~~No re-open path~~ Done 2026-11-28: checker-only audited re-open (see above). Owner to confirm the same-officer rule.
+3. **No audit rows for edits or child add/delete:** only submit/approve/return/sync reach `eoi_audit_log`, but STANDING_DECISIONS asks for every edit. Add audit writes.
+4. **Dev stand-in officer is always CHECKER** (`AuthController.devStaff`), and `DEV_LOGIN_ENABLED` plus test OTP `123456` must be removed before the audit build (secure-coding order, point 8).
+5. **Numeric inputs** (Part VI rubric, derivatives) go through `Double.parseDouble` with no range check.
+6. The nav shows a fake "Credit Officer / Maker" and a `DEV` chip when auth is off or on UAT; make the environment chip a property.
+7. Login attempts and logout are not logged (UcoRealtyStaff logs both); no log-folder policy.
 
 ## Build sequence
 
@@ -47,7 +62,7 @@ Last updated: 2026-11-28
 |---|---|---|
 | Oracle 19c `uat` profile | bank environment | `ojdbc11` driver, `application-uat.properties`, an Oracle 19c schema run once (including the Part IV `ALTER` in Decision 017) |
 | Bank SSO / HRMS login | bank IT | the `uco-realty-v3` authentication pattern and role mapping |
-| Live `FinacleDataSource` adapter | question #1 | the actual mechanism: API, replica DB views, or file drop |
+| Live `FinacleDataSource` adapter | question #1 | DB access details (mechanism is the Finacle database, per owner 2026-12-01) |
 | Scheduler + quarterly alerts | question #4 | confirmed quarter-end rule |
 | Lender transmission | question #3 | recipient system and channel |
 
@@ -55,7 +70,7 @@ Nothing in the code blocks these; each is a swap behind an interface or a proper
 
 ## The six questions, verbatim from the BRD
 
-1. **Finacle integration mechanism.** API / web service, direct DB extract, or file drop?
+1. **Finacle integration mechanism.** Owner: direct Finacle DB read, no API. Open: replica or live schema, DB user, connection, test schema.
    This single answer determines the whole architecture (sync adapter vs batch ETL).
 2. **Scope v1.** Is it Annex II only (as the letter implies), or also Annex I capture and
    Annex III Diligence Report tracking as para 128 requires?

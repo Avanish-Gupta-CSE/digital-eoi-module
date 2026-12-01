@@ -2,6 +2,72 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-01 — BRD and RBI circular re-read, open points written
+
+Re-read `BRD.pdf` (two letters of 21.08.2026 and 19.11.2026 plus Annex II) and `RBI_Circular.pdf` (paras 121, 127-129, 146, Annexes I-III). Wrote `01_STATE/OPEN_POINTS.md`: what the documents say, what we understand we must build, 29 questions grouped by who answers (business owner, DIT/Finacle/Treasury/Security) with priority and the default we assume. New findings: para 146 is a second trigger for Annex II; Annex III is half-yearly and outside Finacle; the RBI Part VI form and its grading table are numbered differently (where is derivatives conduct rated); the rubric scan is cut off at "Tract Record". No code changed. Proceeding is on hold until the blocker questions are answered.
+
+## 2026-11-28 — Nobody-signed-in fail-open closed
+
+`WorkflowController`: submit, approve, return, re-open and sync-finacle now refuse ("Sign in before you act on a report.") when the session holds no officer; the spoofable `actorId` request parameter is gone (nothing posted it). Production was already protected by the login redirect; the gap was the h2 profile (`auth-required=false`) and any misconfiguration. Test added for all five actions. 63 tests, guardrails ok. Effect: on h2 a developer must use dev login to run workflow actions.
+
+## 2026-11-28 — Re-open of an approved report built
+
+PR #34 and #35 CI both green. Built `POST /reports/{id}/reopen`: checker role check in the controller; service `reopen` refuses a reason outside 10-500 characters and the officer who prepared the report, then runs `UPDATE ... WHERE status = 'APPROVED'` (to RETURNED) and writes audit action `REOPEN` in one transaction. Form on the report page carries `_csrf`, shown only to a signed-in checker on an APPROVED report. Tests: service happy path and four refusals, controller maker refusal; `GuardrailsTest` workflow list updated. 62 tests, guardrails ok. Defaults chosen: preparer may not re-open (same as approve); owner to confirm. Fail-open when nobody is signed in left as is (separate task).
+
+## 2026-11-28 — Dry run of the agent team with the new rules
+
+**Run:** `opencode run --auto --agent manager` in a scratch copy (remote removed), task: checker-only re-open of an APPROVED report. Manager used deepseek-v4.1-flash-free; the run ended with "Free usage limit reached" after the final report.
+
+**Result (verified independently in the scratch copy):** `check-guardrails.sh` ok, 64 tests green. The team got the role check (`notChecker`), the status guard inside the UPDATE, the audit row in the same transaction, the `_csrf` field, and tests for happy path, short reason and wrong status. It asked the owner whether the preparer may re-open (not guessed) and flagged the fail-open when nobody is signed in.
+
+**Misses against the new rules:** no `SECURITY` block in the final report; a builder refactored the working return-form JS in `workflow.js` (out of scope); no explicit "wrong owner: n/a" statement. Fixed by: manager.md reporting rule, guardrail "Scope of a change", LESSONS 14-15, pattern note on the same-officer question.
+
+**Open:** the free model quota ran out mid-run; the team needs a paid/plan model path for real work. Same-officer re-open and the nobody-signed-in fail-open are owner decisions (the latter is already in NEXT_STEPS gap 4 area).
+
+## 2026-11-28 — Agent-team quality rules (PR on top of #34)
+
+**Request:** make cheaper models in the OpenCode team perform closer to a reviewed standard.
+
+**Done:** `.opencode/guardrails/security-and-integrity.md`, `.opencode/patterns/*` (5 patterns), `.opencode/LESSONS.md` (13 defects from the first build); `scripts/check-guardrails.sh` extended (unescaped output, form without `_csrf`, scriptlets, concatenated SQL, hard-coded credentials, inline script without `src`); new `GuardrailsTest` (write URL not covered by `ReportLockConfig`, DELETE not tied to its parent); prompts of `tl`, `sse`, `sse-b`, `sse2`, `se`, `ase`, `po`, `manager` updated; `TEAM.md` section 11; pointers in `AGENTS.md`/`GEMINI.md`/`CLAUDE.md`; `opencode.json` loads the new guardrail.
+
+**Verified:** on a scratch copy each original defect (unescaped `${}`, form without token, scriptlet, SQL concatenation, hard-coded password, uncovered POST URL, loose DELETE) made the gate fail; on the real tree the gates pass and `mvn -o clean test` is green. **Not verified:** a real run of the opencode team with the new prompts (`opencode debug agents` / a dry-run task) — do that next.
+
+## 2026-11-28 — UCO Bank look and feel (logo, header, footer) and visual fixes
+
+**Request:** start the app, review the look and feel, fix issues, add the UCO Bank logo like uco-realty-v3.
+
+**Done**
+- Copied `uco_bank_logo.png` and `favicon.png` from `UcoRealtyStaff` into `src/main/resources/static/assets/images/`.
+- `fragments/nav.jspf` rebuilt as the UcoRealtyStaff shell: white header with the logo, module title, user pills (name, EMP ID, SOL ID, role) and a red Sign out button; blue gradient nav bar with a saffron active underline. `fragments/foot.jspf` now has the UCO Bank copyright and "Developed by UCO Bank – DIT" lines (no scriptlet). Favicon added in `head.jspf`.
+- CSS: new header/nav/footer styles, sticky-bottom footer (body is a flex column), amounts no longer wrap in `td.text-end`, no underline on button-links, phone layout for the header.
+- Login page hides the nav bar and the user pills when nobody is signed in (`hideStaff` flag set in `login.jsp`).
+- CSS link now carries `?v=20261128c`; **bump it whenever the CSS changes**, otherwise browsers keep the old design.
+
+**Traps found**
+- A change to a `.jspf` (static include) is not seen by a running server: restart the app. `spring-boot:run` also needs `mvn -q compile` first for CSS/images.
+
+**Verified:** screenshots of dashboard, report, edit, login at desktop width and dashboard at phone width; `mvn -o clean test` and `check-guardrails.sh` green. Changes uncommitted.
+
+## 2026-11-28 — Security and workflow gap review against UcoRealtyStaff, and fixes
+
+**Request:** analyse how the app is built against `uco-realty-v3/UcoRealtyStaff` and fix the gaps (the first build was done by weaker models).
+
+**Gaps found (in the code, not the docs) and fixed**
+- **Stored/reflected XSS:** about 60 user-sourced `${}` outputs in JSPs (director names, bank names, derivative reasons, borrower name, `?quarter=`, `param.error`, login error) were unescaped. Now `<c:out>`.
+- **No CSRF protection** on any of the 23 POST forms. Added `web/CsrfFilter` (session token, hidden `_csrf` field in every form, stale form goes to `/login?error=expired`). No Spring Security, per Decision 019.
+- **No security headers or CSP were ever sent**, so the bank CSP rule was not enforced. Added `web/SecurityHeadersFilter` (same header set as UcoRealtyStaff; `/h2-console` skipped).
+- **Maker-checker was bypassable:** any signed-in officer could approve or return; approve, return and submit worked from any status (approve a DRAFT, re-approve, submit an APPROVED report); submitted and approved reports could still be edited. Now `WorkflowController` allows approve/return for CHECKER only, `WorkflowService` UPDATEs carry status guards, and `ReportLockInterceptor` + `ReportLockConfig` freeze the edit and child endpoints unless status is DRAFT, DUE, OVERDUE or RETURNED.
+- **Child-row IDOR:** delete endpoints deleted by row id only, so a row of report B could be deleted through report A's URL. Deletes now also match `report_id` / `borrower_id`.
+- **Login:** session id is changed at sign-in (fixation), OTP compare is constant-time, 5 wrong tries lock the address for 15 minutes (`auth/LoginThrottle`).
+- **Config:** committed default DB password removed (`scripts/dev-start.sh` now passes it); session timeout 30m, HttpOnly, SameSite=Lax, `SESSION_COOKIE_SECURE`; no stack traces or messages in error responses.
+- **CSV export:** formula-injection guard (cells starting with = + - @ get a leading apostrophe), 404 for a missing report; the edit POST on a missing report no longer throws a NullPointerException.
+
+**Verified**
+- `mvn -o clean test`: **57 pass** (12 new: `SecurityFiltersTest` 5, `LoginThrottleTest` 2, `ReportLockTest` 5). `sh scripts/check-guardrails.sh`: ok.
+- Live on the h2 profile (port 18089): CSP, X-Frame-Options and no-store are sent; POST without token goes to `/login?error=expired`; with token it works; edit and child delete after submit go to `?error=locked`; re-approve is refused with a message; a `<script>` in a director name renders escaped; a missing CSV gives 404.
+
+**Not done / left for the owner:** see NEXT_STEPS, "Review gaps still open". Changes are uncommitted in the working tree.
+
 ## 2026-11-28 — Oracle UAT Docker, Parts III–VI child forms, and SSO/HRMS Auth (PRs #27, #28, #29)
 
 **Done**
@@ -577,3 +643,28 @@ PDF input and shell is restricted, so the check could not be completed here.
 
 ## Earlier — Project initialised
 - `.brain/` created with `01_Business_Requirement/BRD.pdf`.
+
+## 2026-12-01 — Source PDFs published for cloud agents
+- `BRD.pdf` and `RBI_Circular.pdf` are tracked and pushed on `chore/agent-rules-n7wovq`
+  (commits cd7bd00, e203e7c). Cloud agents read `.brain/` from the clone, so they can open both.
+- Removed the stale `.gitignore` rule that excluded `.brain/01_Business_Requirement/*.pdf`
+  (it contradicted the tracked files and would block future source PDFs).
+- No application code changed.
+
+## 2026-12-01 — Owner's understanding and first question logged
+**What the owner said**
+- Finacle data is in a database. Open point: on **which basis** is it fetched (account number or something else)? The Chief Manager will consult the FCC department.
+- It is a new system built from scratch. Gut feeling: the build is easy; clearing the open points with the team takes the time.
+- Current understanding: gather the details from Finacle (DB), then the Maker fills in the rest.
+
+**Logged**
+- `OPEN_POINTS.md`: section 0 (owner status) and new blocker **Q23a** (lookup key).
+- `Decisions.md`: Decision 022 (status Proposed).
+- `CURRENT_STATE.md`, `NEXT_STEPS.md`: updated.
+
+**Found in the code (not changed):** `eoi_borrower` (`db/schema.sql`) has no Finacle key column; `FinacleDataSource.syncReport(long reportId)` takes only our own id. No code written this session.
+
+**Also this day:** commit "drop gitignore rule that excluded the source PDFs" is local only; push returned 403 (Claude GitHub App lost access to the repo).
+
+## 2026-12-01 (later) — Correction: Finacle is a direct DB read
+Owner clarified: Finacle data must be fetched from the Finacle DB; there is no API and no Integrator. Updated OPEN_POINTS (Q23 narrowed to DB access details), Decision 022 (+ note on Decision 005), STANDING_DECISIONS, NEXT_STEPS, CURRENT_STATE. No code changed.
