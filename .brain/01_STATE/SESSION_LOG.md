@@ -643,3 +643,10 @@ PDF input and shell is restricted, so the check could not be completed here.
 
 ## Earlier — Project initialised
 - `.brain/` created with `01_Business_Requirement/BRD.pdf`.
+
+## 2026-12-01 — Source PDFs published for cloud agents
+- `BRD.pdf` and `RBI_Circular.pdf` are tracked and pushed on `chore/agent-rules-n7wovq`
+  (commits cd7bd00, e203e7c). Cloud agents read `.brain/` from the clone, so they can open both.
+- Removed the stale `.gitignore` rule that excluded `.brain/01_Business_Requirement/*.pdf`
+  (it contradicted the tracked files and would block future source PDFs).
+- No application code changed.
