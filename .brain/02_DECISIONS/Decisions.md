@@ -281,3 +281,12 @@
 * **Decision:** Add `.opencode/guardrails/security-and-integrity.md` (ten rules with copyable repo examples and four required negative tests), `.opencode/patterns/`, `.opencode/LESSONS.md`; extend `scripts/check-guardrails.sh` and add `GuardrailsTest`; builders report a `SECURITY` line; the TL fills a role/status/owner/token table per endpoint; the PO lists who/status/negative cases per REQ; tasks are cut to one endpoint; a stronger-model review precedes merges touching auth, workflow or SQL. Same block added to `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`.
 * **Consequences / Rationale:** Cheap models follow patterns and obey machines, so quality is enforced by CI rather than by model skill. Cost: some grep false positives (fail only on unambiguous patterns), slightly slower tasks. No new dependency.
 * **Status:** In Force.
+
+---
+
+### Decision 022: Working understanding of the data flow (Finacle database, then Maker) — pending bank confirmation
+* **Date:** 2026-12-01
+* **Context:** After re-reading the BRD and the RBI circular, the owner stated the working model. This is the owner's understanding, **not** a bank decision.
+* **Decision:** (1) The module is a **new system, built from scratch**, not a change to an existing one. (2) Finacle data is read from its **database**, and the Maker completes the rest of Annex II (directors, net worth, shareholding, ratings, litigation, Part VI judgements). (3) The **basis for fetching** from Finacle (account number, CIF or other) is **unknown**; the Chief Manager will consult the FCC department. Until answered, code stays behind `FinacleDataSource` with the mock; no live Finacle code.
+* **Consequences / Rationale:** Matches the field map in `03_SYSTEM/Finacle_Data_Gap_Analysis.md` (AUTO / HYBRID / manual). When the key is known, add a Finacle key column to `eoi_borrower` and pass it to the adapter. The owner's view is that the build is easy and the schedule depends on the team's answers (OPEN_POINTS Q23a and the blockers).
+* **Status:** Proposed (awaiting FCC / DIT answer).

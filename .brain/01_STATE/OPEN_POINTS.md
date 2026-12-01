@@ -6,6 +6,12 @@ Prepared 2026-12-01 after re-reading `01_Business_Requirement/BRD.pdf` (9 pages)
 Priority: **B** = blocks design or build, answer needed first. **I** = important, can start with the stated
 assumption. **A** = we assume the stated default unless told otherwise.
 
+## 0. Owner status (2026-12-01)
+- **Q23a (lookup key) is the first question to be asked.** The Chief Manager will consult the FCC department.
+- Owner's working understanding: data comes from Finacle's **database**; the Maker fills the rest (see Decision 022).
+- Owner's gut feeling: building the application is the easy part; the wait is the answers from the team.
+- The Q23 "how do we read Finacle" answer may therefore already be "database"; still to confirm: read-only replica or views, owner, masked test data.
+
 ---
 
 ## 1. What the two documents actually say
@@ -88,6 +94,7 @@ Status: 1 (mock only), 2, 3, 4, 5 (screen, print, CSV) are built; the **live Fin
 |---|---|---|---|---|
 | 23 | B | **How do we read Finacle:** API / web service, read-only replica database or views, or a file drop (daily extract)? Who owns it, and is there a test environment with masked data? | The one answer that fixes the architecture. | Interface kept behind `FinacleDataSource`, mock only. |
 | 24 | B | **Where does each item live?** Our field map uses Finacle table names (CMG, GAM, LAM, SRM, LALD / LAD) from general knowledge, not from the bank's schema. Please confirm the real tables and columns, and which items are **not** in Finacle: overdrawing counts, adjustment periods, LC/BG devolvement, stock-statement delay, charge-creation delay, security details, directors, group CIF. | We cannot promise auto-fill for Part VI and parts of III. | Those items are entered by the maker. |
+| 23a | B | **Lookup key:** on which basis is data fetched from Finacle for a borrower: **CIF / customer ID**, **account number** (then rolled up to the borrower), group CIF, or a bank-maintained list of consortium borrowers? Which Finacle field identifies the consortium or multiple-banking arrangement? | Fixes the Finacle query and the borrower population (Q2). Today `eoi_borrower` has **no Finacle key column**, and `FinacleDataSource.syncReport(reportId)` takes only our own report id, so a key column (and the join rule) must be added once this is answered. | CIF as the key; accounts rolled up by CIF. **Owner is taking this to the Chief Manager, who will consult the FCC department.** |
 | 25 | B | **Derivatives (Part IV) and un-hedged foreign currency exposure (Part V):** does Treasury hold notional, weighted-average maturity, positive MTM, NPA flag, restructured notional, and MTM overdue ageing? Is UFCE position captured anywhere? Para 129 puts the lead role on the consortium leader or the bank with the largest exposure: does UCO Bank fill Part V in every case? | These are the least likely to be in Finacle. | Maker keys them from Treasury reports. |
 | 26 | B | **Login:** confirm the real SSO token and key handling (`/entry?Value=`, AES-GCM), the HRMS lookup, and the role rule for maker and checker. The development login and the test code `123456` must be switched off before audit. | Role mistakes are a control failure in a maker-checker system. | Current copy of the realty pattern. |
 | 27 | I | **Environment and rules:** Oracle 19c UAT schema and who runs the scripts; Tomcat / WAR deployment; the bank's secure-coding sign-off and VAPT schedule; log folder policy; password and secrets storage. | | Oracle 19c, WAR, no secrets in code. |
@@ -104,6 +111,6 @@ Status: 1 (mock only), 2, 3, 4, 5 (screen, print, CSV) are built; the **live Fin
 - `RBI/DOR/2025-26/159` (the circular) comes into force on its web-posting date; only Part B (co-lending) has the 1 January 2026 date, so **no extra start date applies to Chapter I (para 128)**. Please confirm with Compliance if the bank applies a later internal date.
 
 ## 5. What we propose to do once these are answered
-1. Wait for answers **1, 2, 3, 4, 6, 8, 10, 11, 13, 23** (the blockers).
+1. Wait for answers **1, 2, 3, 4, 6, 8, 10, 11, 13, 23, 23a** (the blockers).
 2. Meanwhile keep the Annex II build as it is; no live Finacle code until **23** and **24** are known.
 3. Build in this order after the answers: roles and reach (6) → live Finacle adapter (23-25) → scheduler and alerts (4) → send-ready output or transmission (3) → audit of edits and clean-up of dev login (26).

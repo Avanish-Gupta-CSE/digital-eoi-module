@@ -650,3 +650,18 @@ PDF input and shell is restricted, so the check could not be completed here.
 - Removed the stale `.gitignore` rule that excluded `.brain/01_Business_Requirement/*.pdf`
   (it contradicted the tracked files and would block future source PDFs).
 - No application code changed.
+
+## 2026-12-01 — Owner's understanding and first question logged
+**What the owner said**
+- Finacle data is in a database. Open point: on **which basis** is it fetched (account number or something else)? The Chief Manager will consult the FCC department.
+- It is a new system built from scratch. Gut feeling: the build is easy; clearing the open points with the team takes the time.
+- Current understanding: gather the details from Finacle (DB), then the Maker fills in the rest.
+
+**Logged**
+- `OPEN_POINTS.md`: section 0 (owner status) and new blocker **Q23a** (lookup key).
+- `Decisions.md`: Decision 022 (status Proposed).
+- `CURRENT_STATE.md`, `NEXT_STEPS.md`: updated.
+
+**Found in the code (not changed):** `eoi_borrower` (`db/schema.sql`) has no Finacle key column; `FinacleDataSource.syncReport(long reportId)` takes only our own id. No code written this session.
+
+**Also this day:** commit "drop gitignore rule that excluded the source PDFs" is local only; push returned 403 (Claude GitHub App lost access to the repo).
