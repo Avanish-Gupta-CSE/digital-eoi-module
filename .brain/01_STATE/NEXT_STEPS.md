@@ -62,7 +62,7 @@ Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were
 |---|---|---|
 | Oracle 19c `uat` profile | bank environment | `ojdbc11` driver, `application-uat.properties`, an Oracle 19c schema run once (including the Part IV `ALTER` in Decision 017) |
 | Bank SSO / HRMS login | bank IT | the `uco-realty-v3` authentication pattern and role mapping |
-| Live `FinacleDataSource` adapter | question #1 | the actual mechanism: API, replica DB views, or file drop |
+| Live `FinacleDataSource` adapter | question #1 | DB access details (mechanism is the Finacle database, per owner 2026-12-01) |
 | Scheduler + quarterly alerts | question #4 | confirmed quarter-end rule |
 | Lender transmission | question #3 | recipient system and channel |
 
@@ -70,7 +70,7 @@ Nothing in the code blocks these; each is a swap behind an interface or a proper
 
 ## The six questions, verbatim from the BRD
 
-1. **Finacle integration mechanism.** API / web service, direct DB extract, or file drop?
+1. **Finacle integration mechanism.** Owner: direct Finacle DB read, no API. Open: replica or live schema, DB user, connection, test schema.
    This single answer determines the whole architecture (sync adapter vs batch ETL).
 2. **Scope v1.** Is it Annex II only (as the letter implies), or also Annex I capture and
    Annex III Diligence Report tracking as para 128 requires?

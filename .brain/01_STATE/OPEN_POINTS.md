@@ -10,7 +10,7 @@ assumption. **A** = we assume the stated default unless told otherwise.
 - **Q23a (lookup key) is the first question to be asked.** The Chief Manager will consult the FCC department.
 - Owner's working understanding: data comes from Finacle's **database**; the Maker fills the rest (see Decision 022).
 - Owner's gut feeling: building the application is the easy part; the wait is the answers from the team.
-- The Q23 "how do we read Finacle" answer may therefore already be "database"; still to confirm: read-only replica or views, owner, masked test data.
+- **Owner has clarified (2026-12-01): Finacle data is fetched straight from the Finacle DB. There is no API and no Integrator.** Q23 is narrowed to access details (replica vs live schema, DB user, connection, masked test data). Our table names in `Finacle_Data_Gap_Analysis.md` therefore become the real work item (Q24).
 
 ---
 
@@ -92,7 +92,7 @@ Status: 1 (mock only), 2, 3, 4, 5 (screen, print, CSV) are built; the **live Fin
 
 | # | P | Question | Why it matters | If no answer, we assume |
 |---|---|---|---|---|
-| 23 | B | **How do we read Finacle:** API / web service, read-only replica database or views, or a file drop (daily extract)? Who owns it, and is there a test environment with masked data? | The one answer that fixes the architecture. | Interface kept behind `FinacleDataSource`, mock only. |
+| 23 | B | **How do we read Finacle:** *Owner states: directly from the Finacle database; no API and no Finacle Integrator.* Still to confirm: read-only replica / ODS or the live CBS schema? Which DB user and who grants it, a DB link or a direct JDBC connection, network route from the module's server, and is there a test schema with masked data? | The one answer that fixes the architecture. | Interface kept behind `FinacleDataSource`, mock only. |
 | 24 | B | **Where does each item live?** Our field map uses Finacle table names (CMG, GAM, LAM, SRM, LALD / LAD) from general knowledge, not from the bank's schema. Please confirm the real tables and columns, and which items are **not** in Finacle: overdrawing counts, adjustment periods, LC/BG devolvement, stock-statement delay, charge-creation delay, security details, directors, group CIF. | We cannot promise auto-fill for Part VI and parts of III. | Those items are entered by the maker. |
 | 23a | B | **Lookup key:** on which basis is data fetched from Finacle for a borrower: **CIF / customer ID**, **account number** (then rolled up to the borrower), group CIF, or a bank-maintained list of consortium borrowers? Which Finacle field identifies the consortium or multiple-banking arrangement? | Fixes the Finacle query and the borrower population (Q2). Today `eoi_borrower` has **no Finacle key column**, and `FinacleDataSource.syncReport(reportId)` takes only our own report id, so a key column (and the join rule) must be added once this is answered. | CIF as the key; accounts rolled up by CIF. **Owner is taking this to the Chief Manager, who will consult the FCC department.** |
 | 25 | B | **Derivatives (Part IV) and un-hedged foreign currency exposure (Part V):** does Treasury hold notional, weighted-average maturity, positive MTM, NPA flag, restructured notional, and MTM overdue ageing? Is UFCE position captured anywhere? Para 129 puts the lead role on the consortium leader or the bank with the largest exposure: does UCO Bank fill Part V in every case? | These are the least likely to be in Finacle. | Maker keys them from Treasury reports. |

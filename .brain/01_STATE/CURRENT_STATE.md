@@ -101,7 +101,7 @@ Workflow: owner → Manager → (PO | TL) → SSE2/SSE/SSE-2/SE/ASE → TL revie
 never sideways. Deliverables are signed by the person who did the work.
 
 ## Owner's working understanding (2026-12-01, Decision 022)
-New system from scratch. Finacle data comes from its database; the Maker fills the rest. **Unknown: the key used to fetch from Finacle** (account number or CIF or other): the Chief Manager will ask the FCC department (OPEN_POINTS Q23a). `eoi_borrower` has no Finacle key column yet.
+New system from scratch. Finacle data is read directly from its database (no API, no Integrator); the Maker fills the rest. **Unknown: the key used to fetch from Finacle** (account number or CIF or other): the Chief Manager will ask the FCC department (OPEN_POINTS Q23a). `eoi_borrower` has no Finacle key column yet.
 
 ## Unknowns blocking design
 Six business questions are open as GitHub issues #1–#6 on the project board. What can still be built

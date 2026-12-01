@@ -19,7 +19,7 @@
 * **Reporting:** zero-dependency CSV export and a print stylesheet today. Apache POI and PDF are **not built** (blocked on the submission channel, question #3).
 
 ## 3. Finacle & Data Rules
-* **Interface Abstraction:** Use `FinacleIntegrationService` interface to support either direct Oracle replica DB views or Finacle Integrator APIs.
+* **Interface Abstraction:** Use `FinacleIntegrationService` interface over a direct read of the Finacle database (owner, 2026-12-01: no API or Integrator exists). Keep the mock for the H2 profile.
 * **Prefill from Previous Quarter:** To avoid repetitive manual typing, non-changing corporate bio-data and facilities can be cloned from the last approved quarter's report.
 * **Automated Part VI Scoring:** Overdrawing frequency, adjustment delays, and default counts are calculated by the rules engine to determine "Good", "Satisfactory", or "Below Par". If an account or derivative is NPA, the rating is automatically "Below Par".
 
