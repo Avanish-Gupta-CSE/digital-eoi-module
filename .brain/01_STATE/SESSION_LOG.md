@@ -2,6 +2,10 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-01 — BRD and RBI circular re-read, open points written
+
+Re-read `BRD.pdf` (two letters of 21.08.2026 and 19.11.2026 plus Annex II) and `RBI_Circular.pdf` (paras 121, 127-129, 146, Annexes I-III). Wrote `01_STATE/OPEN_POINTS.md`: what the documents say, what we understand we must build, 29 questions grouped by who answers (business owner, DIT/Finacle/Treasury/Security) with priority and the default we assume. New findings: para 146 is a second trigger for Annex II; Annex III is half-yearly and outside Finacle; the RBI Part VI form and its grading table are numbered differently (where is derivatives conduct rated); the rubric scan is cut off at "Tract Record". No code changed. Proceeding is on hold until the blocker questions are answered.
+
 ## 2026-11-28 — Nobody-signed-in fail-open closed
 
 `WorkflowController`: submit, approve, return, re-open and sync-finacle now refuse ("Sign in before you act on a report.") when the session holds no officer; the spoofable `actorId` request parameter is gone (nothing posted it). Production was already protected by the login redirect; the gap was the h2 profile (`auth-required=false`) and any misconfiguration. Test added for all five actions. 63 tests, guardrails ok. Effect: on h2 a developer must use dev login to run workflow actions.
