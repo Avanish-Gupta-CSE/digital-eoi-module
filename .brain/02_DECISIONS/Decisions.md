@@ -263,3 +263,41 @@
   * **Amounts stay in absolute units** and are not run through the Indian rupee formatter for per-currency positions, because a position in USD is not rupees. Part III and IV amounts remain rupees, formatted with `IndianMoney`.
 * **Consequences / Rationale:** The report cannot print a wrong regulatory figure, and the missing consolidated value is explained rather than silently omitted. Cost: the form is not visually complete until FX rates are in scope — accepted, and recorded here so it is a decision rather than an oversight.
 * **Status:** In Force.
+
+---
+
+### Decision 020: Security hardening without Spring Security; report lock by status
+* **Date:** 2026-11-28
+* **Context:** Review against `UcoRealtyStaff` found no CSRF protection, no CSP header, unescaped JSP output, a bypassable maker-checker, and no OTP throttling.
+* **Decision:** Keep Decision 019 (no Spring Security, no new dependency). Add servlet filters `CsrfFilter` and `SecurityHeadersFilter`; escape every user-sourced JSP output with `<c:out>`; approve/return are CHECKER-only; workflow UPDATEs are guarded by the current status; edits are allowed only in DRAFT/DUE/OVERDUE/RETURNED (`ReportLockInterceptor`); child deletes are scoped to the report; OTP login locks for 15 min after 5 failures. The DB password has no committed default.
+* **Consequences / Rationale:** Closes the OWASP items in the bank's secure-coding order (XSS, CSRF, broken access control, authentication) with about 250 lines and no dependency. Cost: every new `<form>` must carry the `_csrf` hidden field, and an approved report can no longer be corrected in place; it needs a bank-defined re-open step (open question).
+* **Status:** In Force.
+
+---
+
+### Decision 021: Security rules for the agent team are machine-checked, not just written
+* **Date:** 2026-11-28
+* **Context:** The OpenCode team (cheap models) built an app that was clean on style rules but had stored XSS, no CSRF, no CSP and a bypassable maker-checker. The guardrails had no security content and the only gate was two greps.
+* **Decision:** Add `.opencode/guardrails/security-and-integrity.md` (ten rules with copyable repo examples and four required negative tests), `.opencode/patterns/`, `.opencode/LESSONS.md`; extend `scripts/check-guardrails.sh` and add `GuardrailsTest`; builders report a `SECURITY` line; the TL fills a role/status/owner/token table per endpoint; the PO lists who/status/negative cases per REQ; tasks are cut to one endpoint; a stronger-model review precedes merges touching auth, workflow or SQL. Same block added to `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`.
+* **Consequences / Rationale:** Cheap models follow patterns and obey machines, so quality is enforced by CI rather than by model skill. Cost: some grep false positives (fail only on unambiguous patterns), slightly slower tasks. No new dependency.
+* **Status:** In Force.
+
+---
+
+### Decision 022: Working understanding of the data flow (Finacle database, then Maker) — pending bank confirmation
+* **Date:** 2026-12-01
+* **Context:** After re-reading the BRD and the RBI circular, the owner stated the working model. This is the owner's understanding, **not** a bank decision.
+* **Decision:** (1) The module is a **new system, built from scratch**, not a change to an existing one. (2) Finacle data is read **directly from the Finacle database** (owner, 2026-12-01: **no API, no Finacle Integrator**), and the Maker completes the rest of Annex II (directors, net worth, shareholding, ratings, litigation, Part VI judgements). (3) The **basis for fetching** from Finacle (account number, CIF or other) is **unknown**; the Chief Manager will consult the FCC department. Until answered, code stays behind `FinacleDataSource` with the mock; no live Finacle code.
+* **Consequences / Rationale:** Matches the field map in `03_SYSTEM/Finacle_Data_Gap_Analysis.md` (AUTO / HYBRID / manual). When the key is known, add a Finacle key column to `eoi_borrower` and pass it to the adapter. The owner's view is that the build is easy and the schedule depends on the team's answers (OPEN_POINTS Q23a and the blockers).
+* **Status:** Proposed (awaiting FCC / DIT answer).
+
+* **Update 2026-12-01:** Decision 005's second option (Finacle Integrator REST/SOAP) is **not applicable**; the transport is a database read only. The `FinacleDataSource` interface stays (it keeps the mock for H2 laptops), but no API client is built.
+
+---
+
+### Decision 023: Scope is Annex II and a status dashboard; no alerts
+* **Date:** 2026-12-07
+* **Context:** The FCC letters enclose only Annex II. Para 128 also mentions Annex I and III, para 146 a takeover trigger, and the BRD asks for "dashboard / alerts". Alerts would need mail or another channel, which nobody has asked for.
+* **Decision:** v1 is Annex II only. The dashboard shows status (Draft, Submitted, Approved, Returned, Due, Overdue); there are no alerts, no scheduler and no e-mail. Annex I, Annex III, para 146 and consent checks are not assumed and not asked. Any of them is added only if the bank asks. The questions to send are in `01_STATE/QUESTIONS_FOR_FCC.md`.
+* **Consequences / Rationale:** Smaller, cheaper to verify, nothing built on a guess about the bank's process. Cost: the BRD's "alerts" is unmet until requested. Supersedes the scheduler-and-alerts step in the build sequence.
+* **Status:** In Force (owner instruction).
