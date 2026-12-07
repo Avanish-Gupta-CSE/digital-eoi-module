@@ -668,3 +668,8 @@ PDF input and shell is restricted, so the check could not be completed here.
 
 ## 2026-12-01 (later) — Correction: Finacle is a direct DB read
 Owner clarified: Finacle data must be fetched from the Finacle DB; there is no API and no Integrator. Updated OPEN_POINTS (Q23 narrowed to DB access details), Decision 022 (+ note on Decision 005), STANDING_DECISIONS, NEXT_STEPS, CURRENT_STATE. No code changed.
+
+## 2026-12-07 — Questions for FCC saved; scope narrowed
+- Owner: send the bank only Annex II questions; dashboard only, no alerts ("until someone asks for it"); keep the questions in `.brain/`.
+- Added `01_STATE/QUESTIONS_FOR_FCC.md`: the 8 major questions (M1-M8) to start real development, 3 DIT items (D1-D3), what the app does today for each, the full 22-question mail, and the map to OPEN_POINTS numbers.
+- Decision 023 added; OPEN_POINTS, NEXT_STEPS, CURRENT_STATE updated. No code changed.

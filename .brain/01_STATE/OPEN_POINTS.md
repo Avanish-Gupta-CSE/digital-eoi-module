@@ -9,6 +9,7 @@ assumption. **A** = we assume the stated default unless told otherwise.
 ## 0. Owner status (2026-12-01)
 - **Q23a (lookup key) is the first question to be asked.** The Chief Manager will consult the FCC department.
 - Owner's working understanding: data comes from Finacle's **database**; the Maker fills the rest (see Decision 022).
+- **Scope fixed by the owner (2026-12-07, Decision 023):** Annex II only; dashboard only, **no alerts**. Items 1 (Annex I/III), 5 (para 146) and 9 (consent) are not asked; the "who is alerted" part of item 4 is dropped. The mail to FCC and the short list of major questions are in `QUESTIONS_FOR_FCC.md`.
 - Owner's gut feeling: building the application is the easy part; the wait is the answers from the team.
 - **Owner has clarified (2026-12-01): Finacle data is fetched straight from the Finacle DB. There is no API and no Integrator.** Q23 is narrowed to access details (replica vs live schema, DB user, connection, masked test data). Our table names in `Finacle_Data_Gap_Analysis.md` therefore become the real work item (Q24).
 

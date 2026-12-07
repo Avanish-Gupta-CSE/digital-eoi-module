@@ -32,6 +32,7 @@ Last updated: 2026-12-01
 Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were right; reporting and scope rules tightened. Re-run once on a paid-plan model to confirm the `SECURITY` block now appears. Re-open was then built here by hand (`POST /reports/{id}/reopen`, checker only, APPROVED to RETURNED, reason 10-500 characters, audit `REOPEN`; the preparer may not re-open, same rule as approve). That choice is a working default: **owner to confirm**. The nobody-signed-in fail-open is closed (2026-11-28): all five workflow POSTs refuse when no officer is signed in, so on the h2 profile a developer signs in through dev login (`uco.sso.dev-login-enabled`) to approve, return, re-open, submit or sync.
 
 > **Before building further, get the bank's answers in `OPEN_POINTS.md` (blockers: 1, 2, 3, 4, 6, 8, 10, 11, 13, 23, 23a).**
+> **Questions to send:** `QUESTIONS_FOR_FCC.md` (major ones M1-M8 for FCC, D1-D3 for DIT). Annex II only, dashboard only.
 > **Now (2026-12-01):** the owner takes Q23a (Finacle lookup key) to the Chief Manager, who consults the FCC department. Nothing is built until it is answered; then add a key column to `eoi_borrower` and wire the adapter.
 
 ## Review gaps still open (found 2026-11-28, not fixed: they need an owner or bank decision)
@@ -54,7 +55,7 @@ Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were
 | 4 | Part VI scoring engine (advisory, NPA override) | **done** (#20) |
 | 5 | Report renderer + print + CSV export | **done** (#19, #22, #24) |
 | 6 | Finacle adapter | **partly done** — interface + mock (#24); live adapter blocked on #1 |
-| 7 | Quarterly scheduler + alerts | **not started** — blocked on #4 |
+| 7 | Quarterly scheduler + alerts | **out of scope** (owner, 2026-12-07): dashboard shows status only; revisit only if someone asks. The Due/Overdue rule still needs #4. |
 
 ## Remaining work — all bank-gated
 
@@ -63,7 +64,7 @@ Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were
 | Oracle 19c `uat` profile | bank environment | `ojdbc11` driver, `application-uat.properties`, an Oracle 19c schema run once (including the Part IV `ALTER` in Decision 017) |
 | Bank SSO / HRMS login | bank IT | the `uco-realty-v3` authentication pattern and role mapping |
 | Live `FinacleDataSource` adapter | question #1 | DB access details (mechanism is the Finacle database, per owner 2026-12-01) |
-| Scheduler + quarterly alerts | question #4 | confirmed quarter-end rule |
+| ~~Scheduler + quarterly alerts~~ | out of scope (Decision 023) | only if someone asks |
 | Lender transmission | question #3 | recipient system and channel |
 
 Nothing in the code blocks these; each is a swap behind an interface or a property.

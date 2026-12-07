@@ -103,6 +103,9 @@ never sideways. Deliverables are signed by the person who did the work.
 ## Owner's working understanding (2026-12-01, Decision 022)
 New system from scratch. Finacle data is read directly from its database (no API, no Integrator); the Maker fills the rest. **Unknown: the key used to fetch from Finacle** (account number or CIF or other): the Chief Manager will ask the FCC department (OPEN_POINTS Q23a). `eoi_borrower` has no Finacle key column yet.
 
+## Scope (owner, 2026-12-07, Decision 023)
+Annex II only (all the FCC letters enclose). Dashboard only: no alerts, no scheduler, no e-mail until someone asks. Questions for the bank: `QUESTIONS_FOR_FCC.md`.
+
 ## Unknowns blocking design
 Six business questions are open as GitHub issues #1–#6 on the project board. What can still be built
 without them is listed in `.brain/01_STATE/NEXT_STEPS.md`.

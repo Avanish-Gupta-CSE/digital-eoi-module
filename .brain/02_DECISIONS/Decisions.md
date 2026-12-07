@@ -292,3 +292,12 @@
 * **Status:** Proposed (awaiting FCC / DIT answer).
 
 * **Update 2026-12-01:** Decision 005's second option (Finacle Integrator REST/SOAP) is **not applicable**; the transport is a database read only. The `FinacleDataSource` interface stays (it keeps the mock for H2 laptops), but no API client is built.
+
+---
+
+### Decision 023: Scope is Annex II and a status dashboard; no alerts
+* **Date:** 2026-12-07
+* **Context:** The FCC letters enclose only Annex II. Para 128 also mentions Annex I and III, para 146 a takeover trigger, and the BRD asks for "dashboard / alerts". Alerts would need mail or another channel, which nobody has asked for.
+* **Decision:** v1 is Annex II only. The dashboard shows status (Draft, Submitted, Approved, Returned, Due, Overdue); there are no alerts, no scheduler and no e-mail. Annex I, Annex III, para 146 and consent checks are not assumed and not asked. Any of them is added only if the bank asks. The questions to send are in `01_STATE/QUESTIONS_FOR_FCC.md`.
+* **Consequences / Rationale:** Smaller, cheaper to verify, nothing built on a guess about the bank's process. Cost: the BRD's "alerts" is unmet until requested. Supersedes the scheduler-and-alerts step in the build sequence.
+* **Status:** In Force (owner instruction).
