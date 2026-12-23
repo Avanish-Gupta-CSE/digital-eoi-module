@@ -103,6 +103,9 @@ never sideways. Deliverables are signed by the person who did the work.
 ## Owner's working understanding (2026-12-01, Decision 022)
 New system from scratch. Finacle data is read directly from its database (no API, no Integrator); the Maker fills the rest. **Unknown: the key used to fetch from Finacle** (account number or CIF or other): the Chief Manager will ask the FCC department (OPEN_POINTS Q23a). `eoi_borrower` has no Finacle key column yet.
 
+## FCC follow-up letter (2026-12-23)
+HO/FCC/1013/2026-27 (number to verify), GM Flagship Corporate Credit Department to GM DIT, copy CGM DIT: asks for the status and that development start in consultation with FCC. The reply is `01_STATE/MAIL_TO_FCC_2026-12-23.md`.
+
 ## Scope (owner, 2026-12-07, Decision 023)
 Annex II only (all the FCC letters enclose). Dashboard only: no alerts, no scheduler, no e-mail until someone asks. Questions for the bank: `QUESTIONS_FOR_FCC.md`.
 

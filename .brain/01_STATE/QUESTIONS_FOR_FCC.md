@@ -9,6 +9,11 @@ out of scope until the bank says otherwise.
 The full numbered list is the mail the owner sends (section 3). Numbers here are **not** the same as the
 numbers in `OPEN_POINTS.md`; section 4 maps them.
 
+**Update 2026-12-23:** the mail actually sent is `MAIL_TO_FCC_2026-12-23.md` with the Excel
+`Annex_II_Field_Classification.xlsx`. It asks the field-by-field auto / maker split (new), and M1 (with the population question
+merged in), M7 and M8. **Held back by the owner for now:** M4 (output), M5 (calendar, dashboard content), M6 (correction,
+retention). **Decided, so not asked:** M3 roles (Decision 024). The mail states no Finacle source of ours.
+
 ---
 
 ## 1. The major questions: answer these and development can start on the real parts

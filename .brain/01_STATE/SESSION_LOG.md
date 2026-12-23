@@ -673,3 +673,9 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - Owner: send the bank only Annex II questions; dashboard only, no alerts ("until someone asks for it"); keep the questions in `.brain/`.
 - Added `01_STATE/QUESTIONS_FOR_FCC.md`: the 8 major questions (M1-M8) to start real development, 3 DIT items (D1-D3), what the app does today for each, the full 22-question mail, and the map to OPEN_POINTS numbers.
 - Decision 023 added; OPEN_POINTS, NEXT_STEPS, CURRENT_STATE updated. No code changed.
+
+## 2026-12-23 — Reply to the FCC follow-up letter
+- FCC's follow-up (23.12.2026) asks DIT for status and to start development with FCC. Owner asked for a mail with our doubts: which Annex II fields are auto-populated and which the maker fills.
+- Owner rules: ask, do not state our Finacle assumptions; drop output, calendar/dashboard, correction, roles, nodal officer, sample report from the mail; roles decided (Scale 3 and below maker, Scale 4 and above checker); send the table as Excel, not in the body.
+- Added `01_STATE/MAIL_TO_FCC_2026-12-23.md` and `01_STATE/Annex_II_Field_Classification.xlsx` (42 Annex II items by Part, a dropdown per row: Auto-populated from a system / Filled by maker / Other source; plus a Clarifications sheet). Checked: opens, dropdowns present, prints on landscape pages.
+- Decision 024; `Finacle_Data_Gap_Analysis.md` marked unconfirmed; OPEN_POINTS, NEXT_STEPS, CURRENT_STATE, QUESTIONS_FOR_FCC updated. No code changed.

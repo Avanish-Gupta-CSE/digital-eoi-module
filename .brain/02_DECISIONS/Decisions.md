@@ -301,3 +301,12 @@
 * **Decision:** v1 is Annex II only. The dashboard shows status (Draft, Submitted, Approved, Returned, Due, Overdue); there are no alerts, no scheduler and no e-mail. Annex I, Annex III, para 146 and consent checks are not assumed and not asked. Any of them is added only if the bank asks. The questions to send are in `01_STATE/QUESTIONS_FOR_FCC.md`.
 * **Consequences / Rationale:** Smaller, cheaper to verify, nothing built on a guess about the bank's process. Cost: the BRD's "alerts" is unmet until requested. Supersedes the scheduler-and-alerts step in the build sequence.
 * **Status:** In Force (owner instruction).
+
+---
+
+### Decision 024: Maker and checker by scale; the mail to FCC asks and assumes nothing
+* **Date:** 2026-12-23
+* **Context:** The mail to FCC was being drafted by an officer of Scale 1. The app used a role rule copied from the realty project (scale IV-VII or SOL 7115 / 7103), which no one at the bank had set for this module.
+* **Decision:** (1) **Scale 3 and below is maker; Scale 4 and above is checker.** Owner decision, so it is not asked of FCC. (2) The mail asks FCC for the field-by-field split (auto-populated, maker, other) in an Excel attachment and states no Finacle source of ours. (3) Held back for now: output / recipient, calendar and dashboard content, correction and retention; no nodal-officer or sample-report request.
+* **Consequences / Rationale:** FCC fills and returns one sheet, which becomes the field map (it replaces the guesses in `Finacle_Data_Gap_Analysis.md`). The code is not changed yet: `AuthController` still uses the copied rule and must be aligned when code changes are allowed. The same-officer rule (preparer cannot approve or re-open) stays.
+* **Status:** In Force (owner instruction).
