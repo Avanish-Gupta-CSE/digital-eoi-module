@@ -685,3 +685,8 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - Added `BRIEFING_ONE_PAGE.md` (what to do, gaps and their level, questions, what we know, a factual answer on delay).
 - Mail to FCC v2: added a request for a short meeting or call to freeze requirements. PR #36 CI: build and test, guardrails both green.
 - No code changed.
+
+## 2026-12-24 (later) — Mail to FCC simplified (v3)
+- Mail now asks only: Annex II field split (table in the body and in the Excel), a scope confirmation, and one plain question on what to use to fetch a borrower from Finacle.
+- Removed from the mail: Part VI rating questions (maker picks from a dropdown), Parts IV/V questions, alerts, meeting request, "answers first" priority line.
+- Excel clarification sheet reduced to the one question. Open consequence: Part VI auto-suggested grading may become optional (code unchanged).
