@@ -722,3 +722,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-24 — Field source map: Part I recorded
 - F: name and address, constitution, names of directors / partners (multi-valued). M: main and allied activity, other financing banks, net worth of directors (one per director), group affiliation, associate concerns, shareholding / management changes.
 - Open: what happens when directors are not found in Finacle (owner's sentence was cut off). No code changed.
+
+## 2026-12-24 — Field source map: Part II recorded
+- Field 3 confirmed FM. Part II: IRAC (11), internal rating with narration (12), external rating (13) are F; latest annual report date (14) is M. No code changed.

@@ -16,7 +16,7 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 |---|---|---|---|
 | 1 | I. Borrowing party's name and address | F |  |
 | 2 | II. Constitution | F |  |
-| 3 | III. Names of directors / partners | F | Multi-valued (several directors). Fallback when not found in Finacle: **to confirm** (FM?) |
+| 3 | III. Names of directors / partners | FM | Multi-valued (several directors). Manual entry when Finacle has none |
 | 4 | IV. Business activity: main | M |  |
 | 5 | IV. Business activity: allied | M |  |
 | 6 | V. Names of other financing banks | M |  |
@@ -29,10 +29,10 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 
 | # | Field | Source | Note |
 |---|---|---|---|
-| 11 | I. IRAC classification | | |
-| 12 | II. Internal credit rating with narration | | |
-| 13 | III. External credit rating, if any | | |
-| 14 | IV. Latest available annual report of the borrower (as on) | | |
+| 11 | I. IRAC classification | F |  |
+| 12 | II. Internal credit rating with narration | F | Rating and its narration |
+| 13 | III. External credit rating, if any | F |  |
+| 14 | IV. Latest available annual report of the borrower (as on) | M |  |
 
 ## Part III: Exposure details other than derivatives (Rs. in crore)
 
