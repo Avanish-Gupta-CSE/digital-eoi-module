@@ -697,3 +697,7 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 (final) — Mail to FCC v5
 - Questions 3 and 4 shortened: Part VI = dropdown with the Annex II values or another way; Parts IV and V = filled by the maker or not. Question 2 (basis of fetching) unchanged. Excel clarification sheet updated to match. No code changed.
+
+## 2026-12-24 (final, v6) — Mail to FCC carries every open question in the body
+- No Excel is sent. The mail now has nine headed sections: field table, Finacle fetch and borrower selection, Part VI, Parts IV/V, sending the report, calendar / dashboard / access, corrections and records, other report points, planning.
+- Still out by owner decision: roles (decided), alerts, meeting request, Annex I/III, para 146, consent. The Excel file is kept in the folder but is not sent. No code changed.
