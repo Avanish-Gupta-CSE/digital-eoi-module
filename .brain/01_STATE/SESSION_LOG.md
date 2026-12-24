@@ -694,3 +694,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-24 (later still) — Mail to FCC v4
 - Part VI question restored with examples and a dropdown option (keep Annex II's Good / Satisfactory / Below Par as a maker dropdown?); Parts IV/V applicability question restored; basis-of-fetching question kept plain. Alerts, meeting request and priority line stay out.
 - Excel clarification sheet now carries questions 2-4 (fit to one page wide). No code changed.
+
+## 2026-12-24 (final) — Mail to FCC v5
+- Questions 3 and 4 shortened: Part VI = dropdown with the Annex II values or another way; Parts IV and V = filled by the maker or not. Question 2 (basis of fetching) unchanged. Excel clarification sheet updated to match. No code changed.
