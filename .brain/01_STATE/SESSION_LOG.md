@@ -731,3 +731,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 — Security offered: one of four types
 - Owner: in "Security offered" it is one of the four (primary, collateral, personal / corporate guarantee, control over cash flow). Open: one entry per facility, or several. Today `eoi_facility_security` has free-text `security_description` rows per facility and no type. No code changed.
+
+## 2026-12-24 — Security: assume several per facility (to be confirmed)
+- Owner will ask FCC; until then a facility can have several securities, each with one of the four types. Open questions listed at the end of `FIELD_SOURCE_MAP.md`. No code changed.

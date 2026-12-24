@@ -44,7 +44,7 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 | 18 | IV. Amount sanctioned (facility-wise) | F | Per facility |
 | 19 | V. Balance outstanding (facility-wise) | F | Per facility |
 | 20 | VI. Repayment terms | F | Per facility |
-| 21 | VII. Security offered: primary | FM | 'Security offered' (21-24): owner says an entry is one of the four types (primary, collateral, guarantee, cash-flow control). **To confirm:** can a facility have more than one entry? |
+| 21 | VII. Security offered: primary | FM | 'Security offered' (21-24): owner says an entry is one of the four types (primary, collateral, guarantee, cash-flow control). **Working assumption (owner, 2026-12-24):** a facility can have more than one entry; owner will confirm with FCC |
 | 22 | VII. Security offered: collateral | FM |  |
 | 23 | VII. Security offered: personal / corporate guarantees | FM |  |
 | 24 | VII. Security offered: extent of control over cash flow | FM |  |
@@ -81,3 +81,10 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 | 40 | IV. Company's internal systems and procedures | M |  |
 | 41 | V. Quality of management | M |  |
 | 42 | VI. Overall assessment | M |  |
+
+## To ask the FCC point of contact
+1. Can one facility have more than one security? (working assumption: **yes**)
+2. If a value fetched from Finacle is wrong, can the maker correct it, or is it read-only?
+3. Part VI: does the maker only pick Good / Satisfactory / Below Par from a dropdown, with no calculation?
+4. What should be used to fetch a borrower from Finacle (account number, customer ID or other)?
+5. Kindly confirm the field-wise split above in writing.
