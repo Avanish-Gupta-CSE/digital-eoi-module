@@ -710,3 +710,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-24 (v9) — Mail to FCC: go-live date question removed from section 9. No code changed.
 
 ## 2026-12-24 (v10) — Mail to FCC: the field table is now a plain list (A / M / O codes) so it pastes cleanly into a mail. No code changed.
+
+## 2026-12-24 (v11) — Mail to FCC: table restored, plus `MAIL_TO_FCC.html`
+- A table pasted from chat loses its columns in a mail client. `01_STATE/MAIL_TO_FCC.html` holds the whole mail with a real table (borders, 42 item rows, tick columns); open it in a browser, select all, copy, paste into the mail body. Same text as `MAIL_TO_FCC_2026-12-23.md`. No code changed.
