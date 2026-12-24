@@ -106,6 +106,9 @@ New system from scratch. Finacle data is read directly from its database (no API
 ## FCC follow-up letter (2026-12-23)
 HO/FCC/1013/2026-27 (number to verify), GM Flagship Corporate Credit Department to GM DIT, copy CGM DIT: asks for the status and that development start in consultation with FCC. The reply is `01_STATE/MAIL_TO_FCC_2026-12-23.md`.
 
+## Field sources (2026-12-24, Decision 025)
+All 42 Annex II fields are classified in `01_STATE/FIELD_SOURCE_MAP.md` (Finacle / Finacle-or-manual / manual). Parts IV-VI are manual. Code not yet changed.
+
 ## Scope (owner, 2026-12-07, Decision 023)
 Annex II only (all the FCC letters enclose). Dashboard only: no alerts, no scheduler, no e-mail until someone asks. Questions for the bank: `QUESTIONS_FOR_FCC.md`.
 

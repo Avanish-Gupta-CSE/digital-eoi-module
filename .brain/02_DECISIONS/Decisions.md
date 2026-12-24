@@ -310,3 +310,12 @@
 * **Decision:** (1) **Scale 3 and below is maker; Scale 4 and above is checker.** Owner decision, so it is not asked of FCC. (2) The mail asks FCC for the field-by-field split (auto-populated, maker, other) in an Excel attachment and states no Finacle source of ours. (3) Held back for now: output / recipient, calendar and dashboard content, correction and retention; no nodal-officer or sample-report request.
 * **Consequences / Rationale:** FCC fills and returns one sheet, which becomes the field map (it replaces the guesses in `Finacle_Data_Gap_Analysis.md`). The code is not changed yet: `AuthController` still uses the copied rule and must be aligned when code changes are allowed. The same-officer rule (preparer cannot approve or re-open) stays.
 * **Status:** In Force (owner instruction).
+
+---
+
+### Decision 025: Field sources of Annex II, as answered by the FCC point of contact
+* **Date:** 2026-12-24
+* **Context:** The owner discussed all Annex II fields with the FCC department's point of contact (verbal; reported by the owner).
+* **Decision:** `01_STATE/FIELD_SOURCE_MAP.md` is the field map: 9 fields from Finacle, 6 from Finacle with manual fallback, 27 manual. Parts IV, V and VI are wholly manual.
+* **Consequences / Rationale:** Replaces the guesses in the gap analysis. DIT must give the tables and columns for the F and FM fields. The computed Part VI grade (`ConductScoringService`) is likely not needed (to confirm). Verbal answer: get it in writing.
+* **Status:** In Force (owner-reported).

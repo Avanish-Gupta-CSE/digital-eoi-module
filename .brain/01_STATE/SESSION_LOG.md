@@ -725,3 +725,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 — Field source map: Part II recorded
 - Field 3 confirmed FM. Part II: IRAC (11), internal rating with narration (12), external rating (13) are F; latest annual report date (14) is M. No code changed.
+
+## 2026-12-24 — Field source map complete
+- Part III and Parts IV-VI recorded; all 42 fields now have a code. Decision 025 added; gap analysis marked superseded. No code changed.
