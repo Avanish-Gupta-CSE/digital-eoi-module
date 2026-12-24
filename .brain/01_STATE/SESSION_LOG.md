@@ -704,3 +704,5 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 (v7) — Mail to FCC: section 5 cut down
 - Section 5 is one question (who receives the generated Annex II, and in what file format). Means of sending, covering letter, send-or-generate and receive-and-store questions removed: the module only generates the report. No code changed.
+
+## 2026-12-24 (v8) — Mail to FCC: 7(a) now says "approved" (the module only generates the report). No code changed.

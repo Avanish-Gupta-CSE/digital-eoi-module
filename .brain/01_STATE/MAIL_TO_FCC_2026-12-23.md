@@ -1,4 +1,4 @@
-# MAIL TO FCC — final text v7, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
+# MAIL TO FCC — final text v8, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
 
 No attachment: everything is in the mail body (owner decision). `Annex_II_Field_Classification.xlsx` is kept in this folder but is not sent.
 **Verify the follow-up letter's reference number** against the paper copy: the scan reads `1013`, but the OCR is unclear.
@@ -96,7 +96,7 @@ c. What should the dashboard show, and who should see it?
 d. Which borrowers should an officer be able to see (own branch, zone, Head Office, or all)?
 
 **7. Corrections and records**
-a. If an error is found after a report is approved or sent, how should it be corrected (for example, re-open the same report, create a new version, or issue an amendment note), and who approves the correction?
+a. If an error is found after a report is approved, how should it be corrected (for example, re-open the same report, create a new version, or issue an amendment note), and who approves the correction?
 b. Should earlier versions be kept? For how long must reports and audit records be retained?
 
 **8. Other points on the report**
