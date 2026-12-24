@@ -1,4 +1,4 @@
-# MAIL TO FCC — final text v8, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
+# MAIL TO FCC — final text v9, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
 
 No attachment: everything is in the mail body (owner decision). `Annex_II_Field_Classification.xlsx` is kept in this folder but is not sent.
 **Verify the follow-up letter's reference number** against the paper copy: the scan reads `1013`, but the OCR is unclear.
@@ -105,8 +105,7 @@ b. Should the maker be able to attach supporting documents (for example, a CA ce
 c. Amounts are in Rs. crore: up to how many decimal places?
 
 **9. Planning**
-a. Approximate number of borrowers for whom the report will be generated each quarter, and the number of officers who will use the module.
-b. Expected date of going live.
+Approximate number of borrowers for whom the report will be generated each quarter, and the number of officers who will use the module.
 
 We shall await your reply.
 
