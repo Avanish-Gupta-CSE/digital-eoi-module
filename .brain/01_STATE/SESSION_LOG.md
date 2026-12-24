@@ -708,3 +708,5 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-24 (v8) — Mail to FCC: 7(a) now says "approved" (the module only generates the report). No code changed.
 
 ## 2026-12-24 (v9) — Mail to FCC: go-live date question removed from section 9. No code changed.
+
+## 2026-12-24 (v10) — Mail to FCC: the field table is now a plain list (A / M / O codes) so it pastes cleanly into a mail. No code changed.
