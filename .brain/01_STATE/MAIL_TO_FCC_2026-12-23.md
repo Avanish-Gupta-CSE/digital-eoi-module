@@ -1,4 +1,4 @@
-# MAIL TO FCC — draft, 2026-12-23 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
+# MAIL TO FCC — draft v2, 2026-12-24 (adds a meeting request, to freeze requirements) (reply to FCC follow-up letter HO/FCC/1013/2026-27)
 
 Sender: an officer of Scale 1 (DIT), through the Chief Manager. Attachment: `Annex_II_Field_Classification.xlsx` (same folder).
 **Verify the follow-up letter's reference number** against the paper copy: the scan reads `1013` but the OCR is unclear.
@@ -28,6 +28,8 @@ a. **Basis of fetching:** should data be fetched by Customer ID (CIF), account n
 b. **Part VI rating:** is the grade a suggestion that the maker may change, or final? Over what period are over-drawings and defaults counted (quarter, 12 months, since sanction)? Where is the derivatives conduct rated on the form, given that the form and the RBI guidelines table number Part VI differently? What is the rule for the Overall Assessment?
 
 c. **Parts IV and V:** is the data held in any system (for example, Treasury), and who supplies it? Is Part V needed for every borrower, or only where UCO Bank leads the consortium (RBI para 129)?
+
+To freeze the requirements quickly, we also request a short meeting or call with your department at your earliest convenience, so that we can go through the attached sheet together.
 
 We will start development as soon as we receive your reply. We would be grateful for your answers on point 1 and point 2(a) first.
 

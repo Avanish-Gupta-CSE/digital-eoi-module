@@ -679,3 +679,9 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - Owner rules: ask, do not state our Finacle assumptions; drop output, calendar/dashboard, correction, roles, nodal officer, sample report from the mail; roles decided (Scale 3 and below maker, Scale 4 and above checker); send the table as Excel, not in the body.
 - Added `01_STATE/MAIL_TO_FCC_2026-12-23.md` and `01_STATE/Annex_II_Field_Classification.xlsx` (42 Annex II items by Part, a dropdown per row: Auto-populated from a system / Filled by maker / Other source; plus a Clarifications sheet). Checked: opens, dropdowns present, prints on landscape pages.
 - Decision 024; `Finacle_Data_Gap_Analysis.md` marked unconfirmed; OPEN_POINTS, NEXT_STEPS, CURRENT_STATE, QUESTIONS_FOR_FCC updated. No code changed.
+
+## 2026-12-24 — Pressure to freeze requirements; briefing written
+- Owner was told (DIT AGM, by chat) to discuss with FCC and freeze the requirement by the next day; the follow-up from FCC is pending with DIT.
+- Added `BRIEFING_ONE_PAGE.md` (what to do, gaps and their level, questions, what we know, a factual answer on delay).
+- Mail to FCC v2: added a request for a short meeting or call to freeze requirements. PR #36 CI: build and test, guardrails both green.
+- No code changed.
