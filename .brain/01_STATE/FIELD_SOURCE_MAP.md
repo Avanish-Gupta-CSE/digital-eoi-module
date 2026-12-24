@@ -14,16 +14,16 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 
 | # | Field | Source | Note |
 |---|---|---|---|
-| 1 | I. Borrowing party's name and address | | |
-| 2 | II. Constitution | | |
-| 3 | III. Names of directors / partners | | |
-| 4 | IV. Business activity: main | | |
-| 5 | IV. Business activity: allied | | |
-| 6 | V. Names of other financing banks | | |
-| 7 | VI. Net worth of directors / partners | | |
-| 8 | VII. Group affiliation, if any | | |
-| 9 | VIII. Associate concerns, if banking with the same bank | | |
-| 10 | IX. Changes in shareholding and management from the previous report, if any | | |
+| 1 | I. Borrowing party's name and address | F |  |
+| 2 | II. Constitution | F |  |
+| 3 | III. Names of directors / partners | F | Multi-valued (several directors). Fallback when not found in Finacle: **to confirm** (FM?) |
+| 4 | IV. Business activity: main | M |  |
+| 5 | IV. Business activity: allied | M |  |
+| 6 | V. Names of other financing banks | M |  |
+| 7 | VI. Net worth of directors / partners | M | Multi-valued, one value per director / partner in field 3 |
+| 8 | VII. Group affiliation, if any | M |  |
+| 9 | VIII. Associate concerns, if banking with the same bank | M | RBI form prints it as 'Date on associate concerns' |
+| 10 | IX. Changes in shareholding and management from the previous report, if any | M |  |
 
 ## Part II: Major credit quality indicators
 

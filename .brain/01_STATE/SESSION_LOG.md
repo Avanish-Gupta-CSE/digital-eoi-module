@@ -718,3 +718,7 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - The owner discussed the fields with the FCC department's point of contact. Each field is one of: fetched from Finacle, entered manually, or fetched from Finacle if present with manual entry as fallback.
 - Added `01_STATE/FIELD_SOURCE_MAP.md` (42 fields, codes F / M / FM). The owner is dictating the answers Part by Part; nothing is recorded as confirmed yet.
 - No code changed.
+
+## 2026-12-24 — Field source map: Part I recorded
+- F: name and address, constitution, names of directors / partners (multi-valued). M: main and allied activity, other financing banks, net worth of directors (one per director), group affiliation, associate concerns, shareholding / management changes.
+- Open: what happens when directors are not found in Finacle (owner's sentence was cut off). No code changed.
