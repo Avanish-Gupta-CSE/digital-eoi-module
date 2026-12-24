@@ -109,6 +109,9 @@ HO/FCC/1013/2026-27 (number to verify), GM Flagship Corporate Credit Department 
 ## Field sources (2026-12-24, Decision 025)
 All 42 Annex II fields are classified in `01_STATE/FIELD_SOURCE_MAP.md` (Finacle / Finacle-or-manual / manual). Parts IV-VI are manual. Code not yet changed.
 
+## Design (2026-12-24, proposed)
+`03_SYSTEM/design/DESIGN.md` and `EoI_UI_Mockup.html`. Known defect in current code: Part I is stored per borrower, so editing it changes approved earlier quarters.
+
 ## Scope (owner, 2026-12-07, Decision 023)
 Annex II only (all the FCC letters enclose). Dashboard only: no alerts, no scheduler, no e-mail until someone asks. Questions for the bank: `QUESTIONS_FOR_FCC.md`.
 

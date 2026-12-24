@@ -328,3 +328,11 @@
 * **Decision:** (1) Each Part VI sub-parameter is a dropdown of the three RBI bands plus Other with text, colour and label coded. (2) Finacle-fetched values stay editable by the maker. (3) Finacle is queried by Customer ID. (4) A facility may have several securities, each typed as primary, collateral, guarantee or cash-flow control.
 * **Consequences / Rationale:** `eoi_borrower` needs a customer-id column; `eoi_facility_security` needs a type; the numeric rubric entry and auto-grade are replaced by dropdowns. Because Finacle values are editable, record edits in the audit log (not built yet). Code not changed.
 * **Status:** In Force, provisional.
+
+---
+
+### Decision 027: Design proposal for screens and tables
+* **Date:** 2026-12-24
+* **Context:** Owner asked to start with design. Current tables hold Part I per borrower, so a later edit changes approved reports.
+* **Decision:** Proposed in `03_SYSTEM/design/`: per-quarter copy of Part I, Part-wise entry screens, RBI-format report, conduct table, field change history, Finacle data through DIT-made tables. Maker picks the Part VI final grade (owner: okay).
+* **Status:** Proposed, awaiting owner approval (the final-grade point is accepted).

@@ -88,6 +88,12 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 3. Part VI: the maker picks per sub-parameter from dropdowns, with Other + text box (`../03_SYSTEM/PartVI_Dropdowns.md`).
 4. Finacle lookup key: **Customer ID**, for now.
 
-## Still to ask
-- Part VI item grade, meaning of Other in the report, Track record wording, where derivatives conduct goes.
-- Written confirmation of this field split.
+## Open questions (owner keeps these open, 2026-12-24)
+1. Can a facility have more than one security? (assumed **yes**)
+2. Over-drawings Good but extent Below Par: does the maker choose the item's grade, or is it the worst one? (assumed: **maker chooses**)
+3. If the maker picks "Other", what does the report show? The form allows only Good / Satisfactory / Below Par. (assumed: the maker's final grade)
+4. Finacle table: DIT is to create it with all values to fetch. When, with which columns, and refreshed how often? (`../03_SYSTEM/design/DESIGN.md`)
+5. Written confirmation of the field split.
+
+Accepted by the owner: the maker picks the final grade, with sub-point colours as a guide.
+To build: record who changed what (Finacle values are editable; field edits are not logged today).

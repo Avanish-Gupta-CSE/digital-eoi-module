@@ -738,3 +738,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-24 — Answers on editing, Part VI and the lookup key
 - Finacle values editable; lookup by Customer ID (for now); several securities per facility (for now); Part VI is dropdowns per sub-parameter with Other + text box and colour labels.
 - Added `03_SYSTEM/PartVI_Dropdowns.md` and Decision 026. No code changed.
+
+## 2026-12-24 — Design proposal
+- Ran the app (tests 63/63 with -Djava.version=21) and reviewed the screens. Added `03_SYSTEM/design/` (mockup, ER, plan). Recorded open questions. Found: approved reports change when borrower data is edited later. No application code changed.
