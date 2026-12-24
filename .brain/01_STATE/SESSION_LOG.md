@@ -690,3 +690,7 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - Mail now asks only: Annex II field split (table in the body and in the Excel), a scope confirmation, and one plain question on what to use to fetch a borrower from Finacle.
 - Removed from the mail: Part VI rating questions (maker picks from a dropdown), Parts IV/V questions, alerts, meeting request, "answers first" priority line.
 - Excel clarification sheet reduced to the one question. Open consequence: Part VI auto-suggested grading may become optional (code unchanged).
+
+## 2026-12-24 (later still) — Mail to FCC v4
+- Part VI question restored with examples and a dropdown option (keep Annex II's Good / Satisfactory / Below Par as a maker dropdown?); Parts IV/V applicability question restored; basis-of-fetching question kept plain. Alerts, meeting request and priority line stay out.
+- Excel clarification sheet now carries questions 2-4 (fit to one page wide). No code changed.

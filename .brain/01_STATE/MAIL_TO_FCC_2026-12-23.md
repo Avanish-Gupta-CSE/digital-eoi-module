@@ -1,8 +1,8 @@
-# MAIL TO FCC — final text v3, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
+# MAIL TO FCC — final text v4, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
 
-Attachment: `Annex_II_Field_Classification.xlsx` (same folder; sheet 1 = the table below, sheet 2 = the clarification).
+Attachment: `Annex_II_Field_Classification.xlsx` (same folder; sheet 1 = the table below, sheet 2 = questions 2 to 4 with an answer column).
 **Verify the follow-up letter's reference number** against the paper copy: the scan reads `1013`, but the OCR is unclear.
-Rule for this mail (owner): it asks; it states no Finacle source and no suggestion of ours.
+Rule for this mail (owner): it asks; it states no Finacle source of ours.
 
 ---
 
@@ -69,6 +69,18 @@ We have studied the RBI Annex II format (Parts I-VI) enclosed with your letters.
 
 **2. Basis of fetching.** What should be used to fetch a borrower's information from Finacle? How do we identify the borrowers for whom the report is to be generated?
 
+**3. Part VI rating.** Annex II gives the options Good / Satisfactory / Below Par for Part VI. Should we keep these values as a dropdown for the maker to select against each Part VI item?
+
+If instead the grade is to be worked out from the RBI "Broad guidelines" table (for example, over-drawings: up to 4 times = Good, 5 to 6 times = Satisfactory, above 6 times = Below Par), please clarify:
+(i) Period: over what period are such counts taken (the quarter, the last 12 months, or since sanction)? This applies to the number of over-drawings, defaults and restructured contracts.
+(ii) Boundaries: some ranges overlap, for example "up to 10%" (Good) and "10 to 20%" (Satisfactory), or "within 1 month" and "within 2 months". Which grade applies at the boundary value?
+(iii) Numbering: the form's Part VI has six items (I funded facilities, II contingent facilities, III financial covenants, IV internal systems, V quality of management, VI overall assessment), but the guidelines table has an extra group for derivatives, so its numbering is shifted by one. Where is the conduct of derivatives to be rated?
+(iv) Overall Assessment (item VI): the table gives no rule. Is it the worst of the other grades, or the maker's judgement?
+
+Also, the copy of the guidelines table with us is incomplete for the "Expertise / Competence" and "Track Record" rows (for example "Executions /"). Kindly share the complete wording.
+
+**4. Parts IV and V.** Are Parts IV (derivatives) and V (un-hedged foreign currency exposures) required in every report, or only for borrowers where they apply? For Part V, RBI para 129 gives the lead role in monitoring un-hedged foreign exchange exposure to the consortium leader / the bank with the largest exposure: should Part V be filled only where UCO Bank is in that position?
+
 We shall await your reply.
 
 Regards,
@@ -79,11 +91,9 @@ Attachment: Annex II field classification (Excel)
 ---
 
 ## Not in the mail, by owner decision
-- Part VI: the maker selects Good / Satisfactory / Below Par from a dropdown (the options are printed in the RBI form), so no rating-rule questions are asked.
-- Parts IV and V: who fills them is already asked in the table; amounts are in Rs. crore per the form, so no rate or unit question.
 - Alerts: first phase is the dashboard only. Meeting request, recipients and format, due dates, correction and retention: not asked now.
 - Annex I / III, para 146, consent: out of scope.
+- Who fills Parts IV and V is asked in the table (rows 27-36); amounts are in Rs. crore per the form, so no rate or unit question.
 
 ## Open consequence for the code (not changed yet)
-The app computes a suggested Part VI grade from the rubric (`ConductScoringService`). If Part VI is a plain maker dropdown, that scoring and its screens
-become optional and should be reviewed when code changes are allowed.
+If FCC says Part VI is a plain maker dropdown, the computed grade in `ConductScoringService` becomes optional and should be reviewed when code changes are allowed.
