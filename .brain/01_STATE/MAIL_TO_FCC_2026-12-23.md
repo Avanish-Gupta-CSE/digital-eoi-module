@@ -1,4 +1,4 @@
-# MAIL TO FCC — final text v6, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
+# MAIL TO FCC — final text v7, 2026-12-24 (reply to FCC follow-up letter HO/FCC/1013/2026-27)
 
 No attachment: everything is in the mail body (owner decision). `Annex_II_Field_Classification.xlsx` is kept in this folder but is not sent.
 **Verify the follow-up letter's reference number** against the paper copy: the scan reads `1013`, but the OCR is unclear.
@@ -86,11 +86,8 @@ a. Should Parts IV (derivatives) and V (un-hedged foreign currency exposures) be
 b. Are they required in every report, or only for borrowers where they apply?
 c. For Part V, RBI para 129 gives the lead role in monitoring un-hedged foreign exchange exposure to the consortium leader / the bank with the largest exposure. Should Part V be filled only where UCO Bank is in that position?
 
-**5. Sending the report**
-a. Who receives the Annex II (for example, the other lenders of the borrower), by what means (e-mail, portal, letter) and in which file format (PDF, Excel)?
-b. Is a covering letter or signature required?
-c. Should the module only generate the report, or also send it?
-d. Should the module also receive and store Annex II reports sent by other lenders?
+**5. Report output**
+Who receives the generated Annex II, and in which file format (for example, PDF, Excel) should it be provided?
 
 **6. Calendar, dashboard and access**
 a. Are the as-on dates the same for all borrowers (for example, quarter-ends), or different for each borrower?
@@ -119,6 +116,7 @@ Regards,
 ---
 
 ## Not in the mail, by owner decision
+- Means of sending, covering letter or signature, whether the module sends, and receiving or storing other lenders' reports: the module only generates the report.
 - Who is maker and who is checker: decided (Scale 3 and below maker, Scale 4 and above checker; Decision 024).
 - Alerts: first phase is the dashboard only. Meeting request, nodal officer, sample report: not asked.
 - Annex I / III, para 146, borrower consent: out of scope.

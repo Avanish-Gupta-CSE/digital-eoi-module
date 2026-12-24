@@ -701,3 +701,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-24 (final, v6) — Mail to FCC carries every open question in the body
 - No Excel is sent. The mail now has nine headed sections: field table, Finacle fetch and borrower selection, Part VI, Parts IV/V, sending the report, calendar / dashboard / access, corrections and records, other report points, planning.
 - Still out by owner decision: roles (decided), alerts, meeting request, Annex I/III, para 146, consent. The Excel file is kept in the folder but is not sent. No code changed.
+
+## 2026-12-24 (v7) — Mail to FCC: section 5 cut down
+- Section 5 is one question (who receives the generated Annex II, and in what file format). Means of sending, covering letter, send-or-generate and receive-and-store questions removed: the module only generates the report. No code changed.
