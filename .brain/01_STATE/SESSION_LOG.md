@@ -734,3 +734,7 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 — Security: assume several per facility (to be confirmed)
 - Owner will ask FCC; until then a facility can have several securities, each with one of the four types. Open questions listed at the end of `FIELD_SOURCE_MAP.md`. No code changed.
+
+## 2026-12-24 — Answers on editing, Part VI and the lookup key
+- Finacle values editable; lookup by Customer ID (for now); several securities per facility (for now); Part VI is dropdowns per sub-parameter with Other + text box and colour labels.
+- Added `03_SYSTEM/PartVI_Dropdowns.md` and Decision 026. No code changed.

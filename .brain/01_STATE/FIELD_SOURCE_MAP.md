@@ -82,9 +82,12 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 | 41 | V. Quality of management | M |  |
 | 42 | VI. Overall assessment | M |  |
 
-## To ask the FCC point of contact
-1. Can one facility have more than one security? (working assumption: **yes**)
-2. If a value fetched from Finacle is wrong, can the maker correct it, or is it read-only?
-3. Part VI: does the maker only pick Good / Satisfactory / Below Par from a dropdown, with no calculation?
-4. What should be used to fetch a borrower from Finacle (account number, customer ID or other)?
-5. Kindly confirm the field-wise split above in writing.
+## Answers so far (owner-reported, 2026-12-24)
+1. A facility can have more than one security: **yes, for now**.
+2. A value fetched from Finacle can be **corrected by the maker**.
+3. Part VI: the maker picks per sub-parameter from dropdowns, with Other + text box (`../03_SYSTEM/PartVI_Dropdowns.md`).
+4. Finacle lookup key: **Customer ID**, for now.
+
+## Still to ask
+- Part VI item grade, meaning of Other in the report, Track record wording, where derivatives conduct goes.
+- Written confirmation of this field split.

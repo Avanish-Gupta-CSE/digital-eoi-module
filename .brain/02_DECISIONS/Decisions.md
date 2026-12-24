@@ -319,3 +319,12 @@
 * **Decision:** `01_STATE/FIELD_SOURCE_MAP.md` is the field map: 9 fields from Finacle, 6 from Finacle with manual fallback, 27 manual. Parts IV, V and VI are wholly manual.
 * **Consequences / Rationale:** Replaces the guesses in the gap analysis. DIT must give the tables and columns for the F and FM fields. The computed Part VI grade (`ConductScoringService`) is likely not needed (to confirm). Verbal answer: get it in writing.
 * **Status:** In Force (owner-reported).
+
+---
+
+### Decision 026: Part VI dropdowns, editable Finacle values, Customer ID as lookup key
+* **Date:** 2026-12-24
+* **Context:** Owner-reported answers after the field split (Decision 025). Verbal and provisional.
+* **Decision:** (1) Each Part VI sub-parameter is a dropdown of the three RBI bands plus Other with text, colour and label coded. (2) Finacle-fetched values stay editable by the maker. (3) Finacle is queried by Customer ID. (4) A facility may have several securities, each typed as primary, collateral, guarantee or cash-flow control.
+* **Consequences / Rationale:** `eoi_borrower` needs a customer-id column; `eoi_facility_security` needs a type; the numeric rubric entry and auto-grade are replaced by dropdowns. Because Finacle values are editable, record edits in the audit log (not built yet). Code not changed.
+* **Status:** In Force, provisional.
