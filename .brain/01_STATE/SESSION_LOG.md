@@ -713,3 +713,8 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 (v11) — Mail to FCC: table restored, plus `MAIL_TO_FCC.html`
 - A table pasted from chat loses its columns in a mail client. `01_STATE/MAIL_TO_FCC.html` holds the whole mail with a real table (borders, 42 item rows, tick columns); open it in a browser, select all, copy, paste into the mail body. Same text as `MAIL_TO_FCC_2026-12-23.md`. No code changed.
+
+## 2026-12-24 — FCC point of contact answered the field split
+- The owner discussed the fields with the FCC department's point of contact. Each field is one of: fetched from Finacle, entered manually, or fetched from Finacle if present with manual entry as fallback.
+- Added `01_STATE/FIELD_SOURCE_MAP.md` (42 fields, codes F / M / FM). The owner is dictating the answers Part by Part; nothing is recorded as confirmed yet.
+- No code changed.
