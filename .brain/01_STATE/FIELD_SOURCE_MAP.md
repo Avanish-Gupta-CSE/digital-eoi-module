@@ -44,7 +44,7 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 | 18 | IV. Amount sanctioned (facility-wise) | F | Per facility |
 | 19 | V. Balance outstanding (facility-wise) | F | Per facility |
 | 20 | VI. Repayment terms | F | Per facility |
-| 21 | VII. Security offered: primary | FM | Security has 4 fields (21-24) |
+| 21 | VII. Security offered: primary | FM | 'Security offered' (21-24): owner says an entry is one of the four types (primary, collateral, guarantee, cash-flow control). **To confirm:** can a facility have more than one entry? |
 | 22 | VII. Security offered: collateral | FM |  |
 | 23 | VII. Security offered: personal / corporate guarantees | FM |  |
 | 24 | VII. Security offered: extent of control over cash flow | FM |  |

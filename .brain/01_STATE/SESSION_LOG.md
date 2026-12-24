@@ -728,3 +728,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 — Field source map complete
 - Part III and Parts IV-VI recorded; all 42 fields now have a code. Decision 025 added; gap analysis marked superseded. No code changed.
+
+## 2026-12-24 — Security offered: one of four types
+- Owner: in "Security offered" it is one of the four (primary, collateral, personal / corporate guarantee, control over cash flow). Open: one entry per facility, or several. Today `eoi_facility_security` has free-text `security_description` rows per facility and no type. No code changed.
