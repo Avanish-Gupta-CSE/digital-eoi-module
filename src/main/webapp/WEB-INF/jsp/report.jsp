@@ -14,6 +14,8 @@
         </div>
     </div>
 
+    <c:if test="${not empty returned}"><div class="alert alert-warning d-print-none"><strong>Returned by <c:out value="${returned.who}"/> on <c:out value="${returned.at}"/>:</strong> <c:out value="${returned.remarks}"/></div></c:if>
+
     <c:if test="${(maker && report.isEditable()) || (!maker && (report.status == 'SUBMITTED' || report.status == 'APPROVED'))}">
         <form method="post" class="card panel d-print-none">
             <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
@@ -23,7 +25,7 @@
                     <c:if test="${ungraded > 0}"><p class="alert alert-warning">Part VI: <c:out value="${ungraded}"/> item(s) have no grade yet.</p></c:if>
                     <div class="d-flex justify-content-between align-items-center gap-3">
                         <span>Check the report below, then send it to a checker.</span>
-                        <button class="btn btn-primary" formaction="${base}/action/SUBMIT" <c:out value="${fn:length(report.savedParts) < 6 ? 'disabled' : ''}"/>>Submit to checker</button>
+                        <button class="btn btn-primary" formaction="${base}/action/SUBMIT" data-confirm="Send to the checker? You cannot edit it unless it is returned." <c:out value="${fn:length(report.savedParts) < 6 ? 'disabled' : ''}"/>>Submit to checker</button>
                     </div>
                     <c:if test="${fn:length(report.savedParts) < 6}"><small class="text-secondary">Open and save all six Parts to enable this.</small></c:if>
                 </c:when>
@@ -33,7 +35,7 @@
                         <input class="form-control flex-grow-1 w-auto" id="remarks" name="remarks" maxlength="500">
                         <c:if test="${report.status == 'SUBMITTED'}">
                             <button class="btn btn-outline-danger" formaction="${base}/action/RETURN">Return to maker</button>
-                            <button class="btn btn-success" formaction="${base}/action/APPROVE">Approve</button>
+                            <button class="btn btn-success" formaction="${base}/action/APPROVE" data-confirm="Approve this report? It is then locked.">Approve</button>
                         </c:if>
                         <c:if test="${report.status == 'APPROVED'}">
                             <button class="btn btn-outline-danger" formaction="${base}/action/REOPEN">Re-open</button>

@@ -16,6 +16,8 @@
         </form>
     </div>
 
+    <c:if test="${not empty returned}"><div class="alert alert-warning d-print-none"><strong>Returned by <c:out value="${returned.who}"/> on <c:out value="${returned.at}"/>:</strong> <c:out value="${returned.remarks}"/></div></c:if>
+
     <c:if test="${not empty errors}">
         <div class="alert alert-danger" role="alert">
             <strong>Not saved. Please correct:</strong>

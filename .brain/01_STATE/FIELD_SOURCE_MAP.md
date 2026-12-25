@@ -102,3 +102,14 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 
 Accepted by the owner: the maker picks the final grade, with sub-point colours as a guide.
 Built: every value change is recorded with who and when.
+
+## The Finacle table DIT has to provide
+`eoi_finacle_data`, one table, several rows per Customer ID (`src/main/resources/db/schema-finacle.sql`). Column names are our proposal.
+
+| record_type | Columns | Annex II |
+|---|---|---|
+| CUSTOMER (one row) | borrower_name, address, constitution | Part I |
+| CUSTOMER | irac, internal_rating, internal_narration, external_rating | Part II |
+| DIRECTOR (per person) | person_name, designation | Part I directors / partners |
+| FACILITY (per account) | account_no, facility_type, facility_date, sanctioned_amount, outstanding_amount (rupees), repayment_terms | Part III |
+| SECURITY (per security) | account_no, security_type (PRIMARY, COLLATERAL, GUARANTEE, CASH_FLOW), description | Part III |

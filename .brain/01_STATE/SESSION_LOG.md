@@ -748,3 +748,9 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - Verified: 27 tests on Java 25, end-to-end tests also on Oracle (23ai line), browser run, WAR, dev-start, guardrails.
 - Guardrail script: now checks `.tag` files; GET forms need no token; `Store.java` may build SQL from `Form` names.
 - Removed the stale docs RESUME_HERE, Change_Map, AnnexII_Schema_Design and design/DESIGN.
+
+## 2026-12-25 — Finished end to end
+- Finacle values now come from one table, `eoi_finacle_data` (owner: DIT will make one table).
+- Added: return reason shown to the maker, confirmations before submit and approve, step messages, session kept while typing, quarter taken from today's date.
+- Fixed: on external Tomcat the session cookie lacked SameSite and the 30 minute timeout setting.
+- Verified on Tomcat 11.0.30 + Oracle (23ai line). Added `03_SYSTEM/Deploy_UAT.md`.

@@ -5,7 +5,9 @@ import com.uco.eoi.report.ReportService.Action;
 import com.uco.eoi.report.ReportService.Report;
 import com.uco.eoi.report.Store.Row;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -35,7 +37,7 @@ public class ReportController {
     private final ReportService reports;
     private final String currentQuarter;
 
-    public ReportController(ReportService reports, @Value("${eoi.current-quarter}") String currentQuarter) {
+    public ReportController(ReportService reports, @Value("${eoi.current-quarter:}") String currentQuarter) {
         this.reports = reports;
         this.currentQuarter = currentQuarter;
     }
@@ -47,9 +49,12 @@ public class ReportController {
 
     @GetMapping("/dashboard")
     public String dashboard(@RequestParam(required = false) String quarter, Model model) {
-        String selected = quarter == null ? currentQuarter : quarter;
-        Set<String> quarters = new TreeSet<>(reports.quarters());
-        quarters.add(currentQuarter);
+        String current = currentQuarter.isBlank() ? ReportService.quarterOf(LocalDate.now()) : currentQuarter;
+        String selected = quarter == null ? current : quarter;
+        Set<String> quarters = new TreeSet<>(Comparator.comparing(ReportService::quarterEnd).reversed());
+        quarters.addAll(reports.quarters());
+        quarters.add(current);
+        quarters.add(ReportService.quarterOf(ReportService.quarterEnd(current).minusMonths(3)));
         List<ReportService.Line> lines = reports.dashboard(selected);
         Map<String, Long> counts = new LinkedHashMap<>();
         for (String status : List.of("DRAFT", "SUBMITTED", "RETURNED", "APPROVED")) {
@@ -76,6 +81,7 @@ public class ReportController {
         Map<String, List<Row>> data = reports.data(id);
         List<Annex2.Block> blocks = Annex2.of(data, report.savedParts());
         model.addAttribute("report", report);
+        reports.returned(report).ifPresent(e -> model.addAttribute("returned", e));
         model.addAttribute("blocks", blocks);
         model.addAttribute("ungraded", blocks.getLast().rows().stream().filter(r -> r.getLast().isEmpty()).count());
         model.addAttribute("history", reports.history(id));
@@ -102,9 +108,10 @@ public class ReportController {
         return editPage(model, report, part, reports.data(id));
     }
 
-    private static String editPage(Model model, Report report, int part, Map<String, List<Row>> data) {
+    private String editPage(Model model, Report report, int part, Map<String, List<Row>> data) {
         int shown = Math.clamp(part, 1, Form.PARTS.size());
         model.addAttribute("report", report);
+        reports.returned(report).ifPresent(e -> model.addAttribute("returned", e));
         model.addAttribute("name", data.get("part1").isEmpty() ? ""
                 : data.get("part1").getFirst().v().getOrDefault("borrower_name", ""));
         model.addAttribute("part", shown);
@@ -184,8 +191,15 @@ public class ReportController {
 
     @PostMapping("/reports/{id}/action/{action}")
     public String act(@PathVariable long id, @PathVariable Action action, @RequestParam int version,
-            @RequestParam(required = false) String remarks, @SessionAttribute("staff") StaffPrincipal staff) {
+            @RequestParam(required = false) String remarks, @SessionAttribute("staff") StaffPrincipal staff,
+            RedirectAttributes flash) {
         reports.act(id, action, version, remarks, staff);
+        flash.addFlashAttribute("message", switch (action) {
+            case SUBMIT -> "Sent to the checker.";
+            case APPROVE -> "Report approved.";
+            case RETURN -> "Returned to the maker.";
+            case REOPEN -> "Re-opened for the maker to correct.";
+        });
         return "redirect:/reports/" + id;
     }
 

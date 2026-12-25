@@ -19,7 +19,7 @@
 * **Reporting:** Annex II layout on screen, PDF by browser print, `.xlsx` written with the JDK (no POI).
 
 ## 3. Finacle & Data Rules
-* **Finacle:** read directly from its database through `eoi_fin_*` tables keyed on Customer ID (owner: no API or Integrator).
+* **Finacle:** read directly from its database through one table, `eoi_finacle_data`, keyed on Customer ID (owner: no API or Integrator).
 * **Carry-forward:** a new quarter copies Parts I-V of the previous one; Part VI is graded afresh.
 * **Part VI:** the maker chooses; nothing is scored automatically.
 

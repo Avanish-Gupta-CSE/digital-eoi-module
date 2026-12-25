@@ -14,6 +14,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -124,6 +125,13 @@ public class ReportService {
         return jdbc.queryForList("SELECT DISTINCT report_quarter FROM eoi_report", String.class);
     }
 
+    /** The quarter a date falls in, written like Q3FY2627. */
+    public static String quarterOf(LocalDate day) {
+        int quarter = (day.getMonthValue() + 8) / 3 % 4 + 1;
+        int year = day.getMonthValue() >= 4 ? day.getYear() : day.getYear() - 1;
+        return "Q%dFY%02d%02d".formatted(quarter, year % 100, (year + 1) % 100);
+    }
+
     /** The last day of a quarter written like Q3FY2627 (April to March year). */
     public static LocalDate quarterEnd(String quarter) {
         if (!QUARTER.matcher(quarter).matches()) {
@@ -149,7 +157,7 @@ public class ReportService {
         quarterEnd(quarter);
         List<Long> borrower = jdbc.queryForList("SELECT id FROM eoi_borrower WHERE cust_id = ?", Long.class, id);
         boolean inFinacle = !jdbc.queryForList(
-                "SELECT cust_id FROM eoi_fin_customer WHERE cust_id = ?", String.class, id).isEmpty();
+                "SELECT cust_id FROM eoi_finacle_data WHERE cust_id = ?", String.class, id).isEmpty();
         if (borrower.isEmpty() && !inFinacle && name.isBlank()) {
             throw new IllegalStateException("Customer ID " + id + " is not found in Finacle. Check it, "
                     + "or type the borrower's name as well to create the report by hand.");
@@ -299,6 +307,12 @@ public class ReportService {
             throw new IllegalStateException(STALE);
         }
         audit(reportId, action.name(), staff, new Change("", "", "", ""), reason);
+    }
+
+    /** Why the report came back, for the maker to see; empty unless it is RETURNED. */
+    public Optional<Event> returned(Report report) {
+        return !report.status().equals("RETURNED") ? Optional.empty() : history(report.id()).stream()
+                .filter(e -> e.action().equals("RETURN") || e.action().equals("REOPEN")).findFirst();
     }
 
     public List<Event> history(long reportId) {

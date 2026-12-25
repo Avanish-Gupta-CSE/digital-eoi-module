@@ -40,5 +40,6 @@ One route saves a whole Part. In one transaction: role check, then `claim` (`UPD
 A stale tab or a locked report is refused.
 
 ## Finacle
-`eoi_fin_customer`, `eoi_fin_director`, `eoi_fin_facility`, `eoi_fin_security`, keyed on Customer ID; DIT to provide them as tables or views.
+One table, `eoi_finacle_data` (`db/schema-finacle.sql`), keyed on Customer ID with `record_type` CUSTOMER, DIRECTOR, FACILITY or SECURITY; DIT to provide it as a table or view.
+If DIT's shape differs, only the five queries in `report/Form.java` change.
 A fetch replaces Finacle values (matched by director name, account number) and keeps typed ones. It is in the history.

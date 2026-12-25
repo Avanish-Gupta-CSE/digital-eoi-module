@@ -210,6 +210,10 @@ class ApplicationTest {
                 .isEqualTo(403);
 
         assertThat(checker.act(id, "RETURN", "no").body()).contains("Enter a reason");
+        assertThat(checker.act(id, "RETURN", "Purpose is wrong").body()).contains("Returned to the maker.");
+        assertThat(maker.get("/reports/" + id + "/edit").body()).contains("Returned by 222222", "Purpose is wrong");
+        assertThat(maker.act(id, "SUBMIT", "").body()).contains("Sent to the checker.")
+                .doesNotContain("Returned by 222222");
         assertThat(checker.act(id, "APPROVE", "").body()).contains("Approved");
         assertThat(maker.sheet(id)).doesNotContain("DRAFT: not approved");
         assertThat(excel(maker, id)).contains("Sample Steels Ltd", "Capacity expansion", "Part - VI")
@@ -288,5 +292,8 @@ class ApplicationTest {
         assertThat(ReportService.quarterEnd("Q1FY2627")).isEqualTo(LocalDate.of(2026, 6, 30));
         assertThat(ReportService.quarterEnd("Q3FY2627")).isEqualTo(LocalDate.of(2026, 12, 31));
         assertThat(ReportService.quarterEnd("Q4FY2627")).isEqualTo(LocalDate.of(2027, 3, 31));
+        assertThat(ReportService.quarterOf(LocalDate.of(2026, 4, 1))).isEqualTo("Q1FY2627");
+        assertThat(ReportService.quarterOf(LocalDate.of(2026, 12, 31))).isEqualTo("Q3FY2627");
+        assertThat(ReportService.quarterOf(LocalDate.of(2027, 1, 1))).isEqualTo("Q4FY2627");
     }
 }

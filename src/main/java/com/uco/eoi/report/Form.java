@@ -73,7 +73,8 @@ public final class Form {
             "eoi_part3_security", MANY, List.of(
                     new Field("security_type", "Type", FM, SELECT, 20, "", SECURITY_TYPES),
                     text("description", "Details", FM, 500)),
-            null, "SELECT security_type, description FROM eoi_fin_security WHERE cust_id = ? AND account_no = ?",
+            null, "SELECT security_type, description FROM eoi_finacle_data "
+                    + "WHERE record_type = 'SECURITY' AND cust_id = ? AND account_no = ?",
             List.of("security_type", "description"));
 
     public static final List<Section> SECTIONS = List.of(
@@ -88,12 +89,14 @@ public final class Form {
                     area("associate_concerns", "Data on associate concerns, if banking with us", M, 1000),
                     area("changes_shareholding", "Changes in shareholding and management since the previous report",
                             M, 1000)),
-                    null, "SELECT borrower_name, address, constitution FROM eoi_fin_customer WHERE cust_id = ?",
+                    null, "SELECT borrower_name, address, constitution FROM eoi_finacle_data "
+                            + "WHERE record_type = 'CUSTOMER' AND cust_id = ?",
                     List.of()),
             new Section("directors", 1, "Directors / Partners and net worth", "eoi_part1_director", MANY, List.of(
                     text("person_name", "Name", FM, 150), text("designation", "Designation", FM, 80),
                     field("net_worth", "Net worth (₹)", M, MONEY)),
-                    null, "SELECT person_name, designation FROM eoi_fin_director WHERE cust_id = ?",
+                    null, "SELECT person_name, designation FROM eoi_finacle_data "
+                            + "WHERE record_type = 'DIRECTOR' AND cust_id = ? ORDER BY person_name",
                     List.of("person_name")),
             new Section("allied", 1, "Allied business activities", "eoi_part1_allied", MANY,
                     List.of(text("activity", "Activity", M, 200)), null, null, List.of()),
@@ -107,7 +110,7 @@ public final class Form {
                     text("external_rating", "External credit rating, if any", F, 150),
                     field("annual_report_as_on", "Latest annual report: as on", M, DATE)),
                     null, "SELECT irac, internal_rating, internal_narration, external_rating "
-                            + "FROM eoi_fin_customer WHERE cust_id = ?",
+                            + "FROM eoi_finacle_data WHERE record_type = 'CUSTOMER' AND cust_id = ?",
                     List.of()),
             new Section("facilities", 3, "Credit facilities", "eoi_part3_facility", MANY, List.of(
                     text("account_no", "Account number", F, 30),
@@ -122,7 +125,8 @@ public final class Form {
                     area("repayment_terms", "Repayment terms", F, 500),
                     area("defaults_info", "Defaults in term commitments / lease rentals / others", M, 500)),
                     SECURITIES, "SELECT account_no, facility_type, facility_date, sanctioned_amount, "
-                            + "outstanding_amount, repayment_terms FROM eoi_fin_facility WHERE cust_id = ?",
+                            + "outstanding_amount, repayment_terms FROM eoi_finacle_data "
+                            + "WHERE record_type = 'FACILITY' AND cust_id = ? ORDER BY account_no",
                     List.of("account_no")),
             new Section("part3", 3, "Other special information", "eoi_part3", ONE, List.of(
                     area("special_info", "Court cases, statutory dues, major defaults, audit observations",

@@ -3,6 +3,7 @@
 const all = (selector, root = document) => root.querySelectorAll(selector);
 let added = 0;
 let dirty = false;
+let typedAt = 0;
 
 // Indian grouping and crore, shown under every rupee box.
 function hint(input) {
@@ -44,6 +45,7 @@ document.addEventListener('input', event => {
         all('tr[data-row]').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(text); });
     } else if (input.closest('form[data-guard]')) {
         dirty = true;
+        typedAt = Date.now();
         hint(input);
     }
 });
@@ -54,10 +56,15 @@ document.addEventListener('change', event => {
 
 // Ask before a destructive post, and before leaving with unsaved typing.
 document.addEventListener('submit', event => {
-    const question = event.target.dataset.confirm;
+    const question = event.submitter?.dataset.confirm || event.target.dataset.confirm;
     if (question && !window.confirm(question)) event.preventDefault();
     else dirty = false;
 });
 window.addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
+
+// A long Part must not lose its typing to the 30 minute idle timeout: while the officer is
+// typing, tell the server every few minutes. An idle page still times out.
+const FIVE_MINUTES = 5 * 60 * 1000;
+setInterval(() => { if (Date.now() - typedAt < FIVE_MINUTES) fetch(location.href, { cache: 'no-store' }); }, FIVE_MINUTES);
 
 all('input[data-type=MONEY]').forEach(hint);

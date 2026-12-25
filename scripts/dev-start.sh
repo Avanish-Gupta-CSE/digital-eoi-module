@@ -129,10 +129,7 @@ DROP TABLE eoi_part1_director CASCADE CONSTRAINTS;
 DROP TABLE eoi_part1 CASCADE CONSTRAINTS;
 DROP TABLE eoi_report CASCADE CONSTRAINTS;
 DROP TABLE eoi_borrower CASCADE CONSTRAINTS;
-DROP TABLE eoi_fin_customer;
-DROP TABLE eoi_fin_director;
-DROP TABLE eoi_fin_facility;
-DROP TABLE eoi_fin_security;
+DROP TABLE eoi_finacle_data;
 DROP SEQUENCE eoi_seq;
 EXIT;
 SQL
