@@ -35,7 +35,7 @@ if [ -d src ]; then
   # [2] every posting <form> needs the _csrf hidden field in the same file. A GET form must not
   # carry it (the token would land in the URL).
   for f in $(grep -rlE --include='*.jsp' --include='*.jspf' --include='*.tag' '<form(:form)?[ >]' $JSP_DIR 2>/dev/null); do
-    forms=$(grep -E '<form(:form)?[ >]' "$f" | grep -vc 'method="get"' || true)
+    forms=$(grep -E '<form(:form)?[ >]' "$f" | grep -vcE 'method="(get|dialog)"' || true)
     tokens=$(grep -c 'name="_csrf"' "$f" || true)
     if [ "$forms" -gt "$tokens" ]; then
       report "[rule 2] form without a CSRF token in $f ($forms forms, $tokens tokens)" "" \

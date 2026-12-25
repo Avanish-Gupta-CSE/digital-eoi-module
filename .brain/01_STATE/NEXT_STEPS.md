@@ -5,3 +5,4 @@
 3. DIT: agree the Finacle table (`src/main/resources/db/schema-finacle.sql`) and the refresh frequency.
 4. Deploy to UAT (`../03_SYSTEM/Deploy_UAT.md`) and test on Oracle 19c.
 5. Real SSO token and HRMS check in UAT.
+6. Owner to decide branch-wise access (Decision 029).

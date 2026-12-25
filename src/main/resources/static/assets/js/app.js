@@ -54,11 +54,26 @@ document.addEventListener('change', event => {
     if (event.target.matches('[data-submit]')) event.target.form.submit();
 });
 
-// Ask before a destructive post, and before leaving with unsaved typing.
+// Ask before a destructive post (in the page's own dialog), and before leaving with unsaved typing.
+let confirmed = false;
 document.addEventListener('submit', event => {
-    const question = event.submitter?.dataset.confirm || event.target.dataset.confirm;
-    if (question && !window.confirm(question)) event.preventDefault();
-    else dirty = false;
+    const { target: form, submitter } = event;
+    if (form.method === 'dialog') return;
+    const question = submitter?.dataset.confirm || form.dataset.confirm;
+    if (!question || confirmed) {
+        confirmed = dirty = false;
+        return;
+    }
+    event.preventDefault();
+    const dialog = document.getElementById('confirm');
+    dialog.querySelector('p').textContent = question;
+    dialog.returnValue = '';
+    dialog.onclose = () => {
+        if (dialog.returnValue !== 'yes') return;
+        confirmed = true;
+        form.requestSubmit(submitter);
+    };
+    dialog.showModal();
 });
 window.addEventListener('beforeunload', event => { if (dirty) event.preventDefault(); });
 

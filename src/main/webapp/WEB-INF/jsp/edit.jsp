@@ -20,7 +20,7 @@
 
     <c:if test="${not empty errors}">
         <div class="alert alert-danger" role="alert">
-            <strong>Not saved. Please correct:</strong>
+            <strong>Not saved. Please correct the following:</strong>
             <ul class="mb-0"><c:forEach items="${errors}" var="e"><li><c:out value="${e}"/></li></c:forEach></ul>
         </div>
     </c:if>
@@ -33,7 +33,7 @@
                     <c:out value="${p}"/>
                 </a>
             </c:forEach>
-            <a class="review btn btn-outline-primary" href="${base}">Review and submit</a>
+            <a class="review btn btn-outline-primary" href="${base}">Review &amp; Submit</a>
         </nav>
 
         <form method="post" action="${base}/save" id="entry" data-guard>
@@ -114,7 +114,7 @@
 
             <div class="bar">
                 <button class="btn btn-outline-primary">Save</button>
-                <button class="btn btn-primary" name="next" value="1"><c:out value="${part < 6 ? 'Save and next Part' : 'Save and review'}"/></button>
+                <button class="btn btn-primary" name="next" value="1"><c:out value="${part < 6 ? 'Save and Continue' : 'Save and Review'}"/></button>
             </div>
         </form>
     </div>

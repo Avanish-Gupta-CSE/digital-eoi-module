@@ -24,7 +24,7 @@ public final class Annex2 {
     }
 
     private static final String CRORE = "(Rs. in crore)";
-    private static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    static final DateTimeFormatter DMY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     public static List<Block> of(Map<String, List<Row>> data, String savedParts) {
         List<Block> blocks = new ArrayList<>();
@@ -65,7 +65,8 @@ public final class Annex2 {
                         lines(val(quality, "internal_rating"), val(quality, "internal_narration"))),
                 row("III.", "External Credit rating, if any", val(quality, "external_rating")),
                 row("IV.", "Latest available Annual Report of the borrower",
-                        "As on " + date(val(quality, "annual_report_as_on"))))));
+                        val(quality, "annual_report_as_on").isEmpty() ? ""
+                                : "As on " + date(val(quality, "annual_report_as_on"))))));
     }
 
     private static void part3(List<Block> blocks, Map<String, List<Row>> data) {

@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,19 +30,22 @@ public class AuthController {
     private final boolean devLoginEnabled;
     private final String testOtp;
     private final LoginThrottle throttle;
+    private final JdbcTemplate jdbc;
 
     public AuthController(SsoToken ssoToken,
                           HrmsLookupService hrmsLookupService,
                           @Value("${sso.encryption.key:}") String encryptionKey,
                           @Value("${uco.sso.dev-login-enabled:false}") boolean devLoginEnabled,
                           @Value("${uco.sso.test-otp:123456}") String testOtp,
-                          LoginThrottle throttle) {
+                          LoginThrottle throttle,
+                          JdbcTemplate jdbc) {
         this.ssoToken = ssoToken;
         this.hrmsLookupService = hrmsLookupService;
         this.encryptionKey = encryptionKey;
         this.devLoginEnabled = devLoginEnabled;
         this.testOtp = testOtp;
         this.throttle = throttle;
+        this.jdbc = jdbc;
     }
 
     /**
@@ -50,17 +54,17 @@ public class AuthController {
     @GetMapping("/entry")
     public String entry(@RequestParam(name = "Value", required = false) String value,
                         HttpServletRequest request) {
-        if (value == null || value.isBlank()) {
-            return "redirect:/login?error=sso";
-        }
-        String plainText;
+        String empNo = "";
         try {
-            plainText = ssoToken.decrypt(value, encryptionKey);
+            if (value != null && !encryptionKey.isBlank()) {
+                empNo = ssoToken.employeeNumber(ssoToken.decrypt(value, encryptionKey));
+            }
         } catch (IllegalArgumentException e) {
-            return "redirect:/login?error=sso";
+            empNo = "";   // refused below, and recorded
         }
-        StaffPrincipal staff = staffFromToken(plainText);
+        StaffPrincipal staff = empNo.isEmpty() ? null : officer(empNo, null);
         if (staff == null) {
+            trail("LOGIN_FAILED", empNo.isEmpty() ? "SSO" : empNo, "-", request);
             return "redirect:/login?error=sso";
         }
         signIn(request, staff);
@@ -72,85 +76,87 @@ public class AuthController {
         request.getSession(true);
         request.changeSessionId();
         request.getSession().setAttribute(STAFF, staff);
+        trail("LOGIN", staff.empNo(), staff.role(), request);
     }
 
-    /** Reads the officer out of the decrypted token, or null when HRMS has no row. */
-    private StaffPrincipal staffFromToken(String plainText) {
-        String empNo = ssoToken.employeeNumber(plainText);
-        if (empNo.isEmpty()) {
-            return null;
-        }
-        StaffPrincipal staff = hrmsLookupService.findByEmployeeNumber(empNo);
-        return staff != null ? staff : devStaff(empNo, null);
+    /** One row per sign-in, refusal and sign-out: who, when, from which address. */
+    private void trail(String action, String empNo, String role, HttpServletRequest request) {
+        jdbc.update("INSERT INTO eoi_audit (id, action, actor_id, actor_role, remarks, created_at) "
+                + "VALUES (eoi_seq.NEXTVAL, ?, ?, ?, ?, CURRENT_TIMESTAMP)",
+                action, empNo, role, request.getRemoteAddr());
     }
 
     /**
-     * The dev OTP form. Closed in UAT, where the officer comes in through the bank SSO.
+     * The officer from HRMS. A stand-in exists only for a laptop with no HRMS and the dev login on:
+     * where there is an HRMS, an unknown or retired employee never gets in.
+     */
+    private StaffPrincipal officer(String empNo, String as) {
+        if (hrmsLookupService.available() || !devLoginEnabled) {
+            return hrmsLookupService.findByEmployeeNumber(empNo);
+        }
+        boolean checker = StaffPrincipal.CHECKER.equals(as);
+        return new StaffPrincipal(empNo, checker ? "Dev Checker" : "Dev Maker", "0000",
+                checker ? StaffPrincipal.CHECKER : StaffPrincipal.MAKER);
+    }
+
+    /**
+     * The dev/UAT OTP form. Where it is switched off the page only says to come from the intranet.
      */
     @GetMapping("/login")
-    public String login(@RequestParam(name = "error", required = false) String error,
-                        Model model) {
-        if (!devLoginEnabled) {
-            model.addAttribute("errorMessage",
-                    "Sign in is through the bank single sign-on link. "
-                            + "The dev OTP form is switched off on this server.");
-            return "login";
-        }
+    public String login(@RequestParam(name = "error", required = false) String error, Model model) {
+        model.addAttribute("devLogin", devLoginEnabled);
         if ("expired".equals(error)) {
-            model.addAttribute("errorMessage",
-                    "Your session has ended or the page was out of date. Please sign in again.");
+            model.addAttribute("errorMessage", "Your session has expired. Please sign in again.");
         }
         if ("sso".equals(error)) {
-            model.addAttribute("errorMessage",
-                    "The bank sign-on link could not be read. Please sign in again with your "
-                            + "employee number and the one-time password.");
+            model.addAttribute("errorMessage", "Your sign-in could not be verified. Please open Digital EoI "
+                    + "again from the UCO Bank intranet.");
         }
         return "login";
     }
 
     /**
-     * Checks the one-time password and signs the officer in.
+     * Checks the one-time password and signs the officer in. Guessing is limited per address and
+     * per employee number.
      */
     @PostMapping("/login")
-    public String login(@RequestParam(name = "empNo", required = false) String empNo,
-                        @RequestParam(name = "otp", required = false) String otp,
-                        @RequestParam(name = "as", required = false) String as,
+    public String login(@RequestParam(defaultValue = "") String empNo,
+                        @RequestParam(defaultValue = "") String otp,
+                        @RequestParam(required = false) String as,
                         HttpServletRequest request,
                         Model model) {
         if (!devLoginEnabled) {
-            model.addAttribute("errorMessage",
-                    "The dev OTP form is switched off on this server.");
             return "login";
         }
+        String id = empNo.strip();
         String address = request.getRemoteAddr();
-        if (throttle.isLocked(address)) {
-            model.addAttribute("errorMessage",
-                    "Too many wrong attempts. Wait 15 minutes and try again.");
-            return "login";
+        if (!id.matches("[A-Za-z0-9]{1,10}")) {
+            return refuse(model, "Enter your employee number.");
         }
-        if (empNo == null || empNo.isBlank()) {
-            model.addAttribute("errorMessage", "Enter your employee number.");
-            return "login";
+        if (throttle.isLocked(address) || throttle.isLocked(id)) {
+            return refuse(model, "Too many wrong attempts. Please try again after 15 minutes.");
         }
-        if (!sameText(testOtp, otp == null ? "" : otp.trim())) {
+        if (!sameText(testOtp, otp.strip())) {
             throttle.recordFailure(address);
-            model.addAttribute("errorMessage",
-                    "The one-time password is not correct. Check the number and try again.");
-            return "login";
+            throttle.recordFailure(id);
+            trail("LOGIN_FAILED", id, "-", request);
+            return refuse(model, "The one-time password is not correct.");
         }
-        StaffPrincipal staff = hrmsLookupService.findByEmployeeNumber(empNo.trim());
+        StaffPrincipal staff = officer(id, as);
         if (staff == null) {
-            staff = devStaff(empNo.trim(), as);
-        }
-        if (staff == null) {
-            model.addAttribute("errorMessage",
-                    "No officer is found with employee number " + empNo.trim()
-                            + ". Check the number with the HRMS team.");
-            return "login";
+            trail("LOGIN_FAILED", id, "-", request);
+            return refuse(model, "Employee number " + id + " does not have access. Please contact DIT.");
         }
         throttle.recordSuccess(address);
+        throttle.recordSuccess(id);
         signIn(request, staff);
         return "redirect:/dashboard";
+    }
+
+    private static String refuse(Model model, String message) {
+        model.addAttribute("devLogin", true);
+        model.addAttribute("errorMessage", message);
+        return "login";
     }
 
     /** Compares two texts in constant time, so the answer time does not leak the password. */
@@ -160,24 +166,15 @@ public class AuthController {
     }
 
     /**
-     * A stand-in officer for a laptop with no HRMS, only when the dev login is on. The form asks
-     * whether to act as maker or checker, so both sides of the workflow can be tried.
-     */
-    private StaffPrincipal devStaff(String empNo, String as) {
-        if (!devLoginEnabled) {
-            return null;
-        }
-        boolean checker = StaffPrincipal.CHECKER.equals(as);
-        return new StaffPrincipal(empNo, checker ? "Dev Checker" : "Dev Maker", "0000", checker ? "IV" : "I",
-                "Officer", checker ? StaffPrincipal.CHECKER : StaffPrincipal.MAKER);
-    }
-
-    /**
      * Signs the officer out and ends the session.
      */
     @PostMapping("/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
+    public String logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null && session.getAttribute(STAFF) instanceof StaffPrincipal staff) {
+            trail("LOGOUT", staff.empNo(), staff.role(), request);
+            session.invalidate();
+        }
         return "redirect:/login";
     }
 }

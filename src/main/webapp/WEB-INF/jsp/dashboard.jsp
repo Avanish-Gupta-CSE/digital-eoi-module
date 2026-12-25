@@ -6,7 +6,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
             <h1>Exchange of Information</h1>
-            <p class="sub">Quarter <c:out value="${quarter}"/>, as on <c:out value="${asOn}"/></p>
+            <p class="sub">Quarter <c:out value="${quarter}"/> · Position as on <c:out value="${asOn}"/></p>
         </div>
         <form method="get" action="${root}/dashboard">
             <select class="form-select" name="quarter" aria-label="Quarter" data-submit>
@@ -16,7 +16,7 @@
     </div>
 
     <div class="tiles">
-        <button type="button" class="tile on" data-filter="">All<b><c:out value="${lines.size()}"/></b></button>
+        <button type="button" class="tile on" data-filter="">All Reports<b><c:out value="${lines.size()}"/></b></button>
         <c:forEach items="${counts}" var="count">
             <button type="button" class="tile <c:out value='${count.key}'/>" data-filter="<c:out value='${count.key}'/>">
                 <t:status value="${count.key}"/><b><c:out value="${count.value}"/></b>
@@ -28,11 +28,11 @@
         <form method="post" action="${root}/reports" class="card panel">
             <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
             <input type="hidden" name="quarter" value="<c:out value='${quarter}'/>">
-            <h2>New report for <c:out value="${quarter}"/></h2>
+            <h2>New Report · <c:out value="${quarter}"/></h2>
             <div class="row g-2">
                 <div class="col-md-3"><input class="form-control" name="custId" required pattern="[A-Za-z0-9]{3,20}" placeholder="Customer ID" aria-label="Customer ID"></div>
-                <div class="col-md-6"><input class="form-control" name="name" maxlength="150" placeholder="Borrower name (only if not found in Finacle)" aria-label="Borrower name"></div>
-                <div class="col-md-3 d-grid"><button class="btn btn-primary">Create and fill from Finacle</button></div>
+                <div class="col-md-6"><input class="form-control" name="name" maxlength="150" placeholder="Borrower name (only if the Customer ID is not found in Finacle)" aria-label="Borrower name"></div>
+                <div class="col-md-3 d-grid"><button class="btn btn-primary">Create Report</button></div>
             </div>
         </form>
     </c:if>
@@ -41,7 +41,7 @@
         <input class="form-control search" type="search" placeholder="Search borrower or Customer ID" aria-label="Search" data-search>
         <div class="table-responsive">
             <table class="table table-hover align-middle">
-                <thead><tr><th>Borrower</th><th class="text-end">Sanctioned</th><th class="text-end">Outstanding</th><th>Parts saved</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Borrower</th><th class="text-end">Sanctioned Limit</th><th class="text-end">Balance Outstanding</th><th>Completion</th><th>Status</th><th></th></tr></thead>
                 <tbody>
                 <c:forEach items="${lines}" var="l">
                     <tr data-row="<c:out value='${l.status}'/><c:out value="${l.overdue ? ' OVERDUE' : ''}"/>">
@@ -50,7 +50,7 @@
                         <td class="text-end"><c:out value="${empty l.outstanding ? '-' : l.outstanding}"/></td>
                         <td><progress max="6" value="<c:out value='${l.partsSaved}'/>"></progress> <small><c:out value="${l.partsSaved}"/>/6</small></td>
                         <td><t:status value="${l.status}"/><c:if test="${l.overdue}"> <t:status value="OVERDUE"/></c:if></td>
-                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="${root}/reports/${l.id}">Open</a></td>
+                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="${root}/reports/${l.id}">View</a></td>
                     </tr>
                 </c:forEach>
                 </tbody>

@@ -345,3 +345,12 @@
 * **Decision:** (1) `report/Form.java` describes the form once and drives screens, validation, history, Finacle fetch and carry-forward. (2) Tables `eoi_part1`..`eoi_part6` with child tables, all per report. (3) One save route per Part; version + status guard replaces `ReportLockInterceptor`. (4) `.xlsx` written with the JDK, no POI. (5) Part VI is chosen by the maker; `ConductScoringService` removed (supersedes the automated scoring rule). (6) Part V amounts are entered in Rs crore, so the across-currencies total is a plain sum (supersedes that part of Decision 018). (7) Every page needs sign-in on every profile. (8) The Rs 5 crore dashboard filter and the CSV export are removed.
 * **Consequences / Rationale:** App code went from about 6,400 to 2,900 lines. New fields are one line plus a column. The schema is not compatible with the old one.
 * **Status:** In Force.
+
+---
+
+### Decision 029: Sign-in and audit rules taken from UcoRealtyStaff
+* **Date:** 2026-12-25
+* **Context:** Owner asked to avoid what the Realty application already fixed after audit and scans.
+* **Decision:** (1) SSO key is used as plain text, as the bank's applications do. (2) Retired employees and postings with no readable scale get no access (supersedes "anything else is maker"). (3) Today's posting overrides SOL and scale; executives check. (4) A stand-in officer exists only where there is no HRMS. (5) Sign-in, refusal, sign-out and Excel download are written to `eoi_audit`. (6) Wrong OTPs lock the employee number as well as the address. (7) `Cross-Origin-Embedder-Policy` header added. (8) Security headers, form token and sign-in check merged into one filter.
+* **Not taken:** branch / zone wise access (Realty has it by zone). Needs a rule from the owner.
+* **Status:** In Force.

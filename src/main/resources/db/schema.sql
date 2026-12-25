@@ -135,7 +135,7 @@ CREATE TABLE eoi_part6 (
 -- Who did what: workflow steps and every value changed. Rows are only ever added.
 CREATE TABLE eoi_audit (
     id         NUMERIC(18,0) PRIMARY KEY,
-    report_id  NUMERIC(18,0) NOT NULL REFERENCES eoi_report (id),
+    report_id  NUMERIC(18,0) REFERENCES eoi_report (id),   -- empty for sign-in and sign-out
     action     VARCHAR(20)   NOT NULL,
     actor_id   VARCHAR(50)   NOT NULL,
     actor_role VARCHAR(10)   NOT NULL,

@@ -63,7 +63,7 @@ public class ReportController {
         counts.put("OVERDUE", lines.stream().filter(ReportService.Line::overdue).count());
         model.addAttribute("quarter", selected);
         model.addAttribute("quarters", quarters);
-        model.addAttribute("asOn", ReportService.quarterEnd(selected).toString());
+        model.addAttribute("asOn", ReportService.quarterEnd(selected).format(Annex2.DMY));
         model.addAttribute("lines", lines);
         model.addAttribute("counts", counts);
         return "dashboard";
@@ -81,6 +81,7 @@ public class ReportController {
         Map<String, List<Row>> data = reports.data(id);
         List<Annex2.Block> blocks = Annex2.of(data, report.savedParts());
         model.addAttribute("report", report);
+        model.addAttribute("asOn", ReportService.quarterEnd(report.quarter()).format(Annex2.DMY));
         reports.returned(report).ifPresent(e -> model.addAttribute("returned", e));
         model.addAttribute("blocks", blocks);
         model.addAttribute("ungraded", blocks.getLast().rows().stream().filter(r -> r.getLast().isEmpty()).count());
@@ -89,8 +90,9 @@ public class ReportController {
     }
 
     @GetMapping("/reports/{id}/annex2.xlsx")
-    public ResponseEntity<byte[]> excel(@PathVariable long id) {
+    public ResponseEntity<byte[]> excel(@PathVariable long id, @SessionAttribute("staff") StaffPrincipal staff) {
         Report report = reports.report(id);
+        reports.downloaded(id, staff);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .header(HttpHeaders.CONTENT_DISPOSITION,
@@ -195,10 +197,10 @@ public class ReportController {
             RedirectAttributes flash) {
         reports.act(id, action, version, remarks, staff);
         flash.addFlashAttribute("message", switch (action) {
-            case SUBMIT -> "Sent to the checker.";
+            case SUBMIT -> "Report submitted for approval.";
             case APPROVE -> "Report approved.";
-            case RETURN -> "Returned to the maker.";
-            case REOPEN -> "Re-opened for the maker to correct.";
+            case RETURN -> "Report returned to the maker for correction.";
+            case REOPEN -> "Report re-opened for correction.";
         });
         return "redirect:/reports/" + id;
     }

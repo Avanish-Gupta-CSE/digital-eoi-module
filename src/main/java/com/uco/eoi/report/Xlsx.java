@@ -28,8 +28,9 @@ final class Xlsx {
     static byte[] of(String status, List<Annex2.Block> blocks) {
         StringBuilder rows = new StringBuilder();
         if (!status.equals("APPROVED")) {
-            row(rows, HEADING, List.of("", "DRAFT: not approved"));
+            row(rows, HEADING, List.of("", "DRAFT - NOT APPROVED"));
         }
+        row(rows, HEADING, List.of("", "UCO BANK - CONFIDENTIAL"));
         row(rows, HEADING, List.of("", "Annex II: Format for Credit Information Exchange"));
         for (Annex2.Block block : blocks) {
             row(rows, 0, List.of());

@@ -12,7 +12,8 @@ From it follow: the entry screens, validation, change history, carry-forward and
 | `report/ReportService.java` | roles, states, create, fetch, audit |
 | `report/ReportController.java` | routes |
 | `report/Annex2.java`, `Xlsx.java` | report layout, Excel |
-| `auth/`, `web/` | SSO, HRMS, dev sign-in, CSRF, security headers |
+| `web/SecurityFilter.java` | security headers, form token, sign-in required |
+| `auth/` | SSO token, HRMS posting and role, dev OTP, sign-in trail |
 | `WEB-INF/jsp`, `WEB-INF/tags` | 5 pages, 5 tags |
 
 ## Tables

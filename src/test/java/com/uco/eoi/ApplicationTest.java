@@ -130,7 +130,7 @@ class ApplicationTest {
 
         String history(long id) {
             String page = get("/reports/" + id).body();
-            return page.substring(page.indexOf("History: who did what"));
+            return page.substring(page.indexOf("Audit Trail ("));
         }
 
         String sheet(long id) {
@@ -199,25 +199,27 @@ class ApplicationTest {
 
         String sheet = maker.sheet(id);
         assertThat(sheet).contains("₹ 4,50,00,000.00", "Capacity expansion", "20.00", "Residential flat", "12.50",
-                "4.50", ">Good<", "DRAFT: not approved");
+                "4.50", ">Good<", "DRAFT - NOT APPROVED");
         assertThat(maker.history(id)).contains("Net worth", "45000000");
 
-        assertThat(maker.act(id, "SUBMIT", "").body()).contains("With checker");
+        assertThat(maker.act(id, "SUBMIT", "").body()).contains("Pending Approval");
         assertThat(maker.act(id, "APPROVE", "").statusCode()).isEqualTo(403);
         assertThat(maker.post("/reports/" + id + "/save", List.of("part", "1", "version", "99")).body())
-                .contains("changed or is locked");
+                .contains("modified or locked");
         assertThat(checker.post("/reports/" + id + "/save", List.of("part", "1", "version", "0")).statusCode())
                 .isEqualTo(403);
 
-        assertThat(checker.act(id, "RETURN", "no").body()).contains("Enter a reason");
-        assertThat(checker.act(id, "RETURN", "Purpose is wrong").body()).contains("Returned to the maker.");
+        assertThat(checker.act(id, "RETURN", "no").body()).contains("are required");
+        assertThat(checker.act(id, "RETURN", "Purpose is wrong").body()).contains("returned to the maker");
         assertThat(maker.get("/reports/" + id + "/edit").body()).contains("Returned by 222222", "Purpose is wrong");
-        assertThat(maker.act(id, "SUBMIT", "").body()).contains("Sent to the checker.")
+        assertThat(maker.act(id, "SUBMIT", "").body()).contains("submitted for approval")
                 .doesNotContain("Returned by 222222");
         assertThat(checker.act(id, "APPROVE", "").body()).contains("Approved");
-        assertThat(maker.sheet(id)).doesNotContain("DRAFT: not approved");
+        assertThat(maker.sheet(id)).doesNotContain("DRAFT - NOT APPROVED");
         assertThat(excel(maker, id)).contains("Sample Steels Ltd", "Capacity expansion", "Part - VI")
                 .doesNotContain("DRAFT");
+        assertThat(maker.history(id)).contains("DOWNLOAD");
+        assertThat(maker.sheet(id)).contains("uco_bank_logo.png", "Approved by (Checker)", "222222");
         assertThat(checker.act(id, "REOPEN", "Figures need correction").body()).contains("Returned");
     }
 
@@ -244,7 +246,7 @@ class ApplicationTest {
         maker.act(id, "SUBMIT", "");
 
         assertThat(new Browser("333333", "CHECKER").act(id, "APPROVE", "").body())
-                .contains("A different officer must check it");
+                .contains("must be different officers");
     }
 
     @Test
@@ -257,13 +259,13 @@ class ApplicationTest {
                 "name", "<script>alert(1)</script>")).uri().getPath().split("/")[2]);
 
         assertThat(maker.sheet(id)).contains("&lt;script&gt;").doesNotContain("<script>alert");
-        assertThat(maker.act(id, "SUBMIT", "").body()).contains("save every Part");
+        assertThat(maker.act(id, "SUBMIT", "").body()).contains("six Parts must be saved");
         String rejected = maker.save(id, 1, "part1.0.business_main", "Trading",
                 "directors.n1.person_name", "A Director", "directors.n1.net_worth", "-5").body();
         assertThat(rejected).contains("Not saved", "Trading", "A Director");
         assertThat(maker.sheet(id)).doesNotContain("A Director");
         assertThat(maker.save(id, 1, "part1.0.id", "900002").body()).contains("out of date");
-        assertThat(maker.save(id, 1, "version", "99").body()).contains("changed or is locked");
+        assertThat(maker.save(id, 1, "version", "99").body()).contains("modified or locked");
     }
 
     @Test

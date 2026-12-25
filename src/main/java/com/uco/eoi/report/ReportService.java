@@ -28,7 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class ReportService {
 
     public record Report(long id, long borrowerId, String custId, String quarter, String status, int version,
-            String savedParts, String submittedBy) {
+            String savedParts, String submittedBy, String checkedBy) {
         public boolean isEditable() {
             return status.equals("DRAFT") || status.equals("RETURNED");
         }
@@ -64,13 +64,14 @@ public class ReportService {
         }
     }
 
+    private static final Change NONE = new Change("", "", "", "");
     private static final Pattern QUARTER = Pattern.compile("Q[1-4]FY\\d{4}");
     private static final Pattern CUST_ID = Pattern.compile("[A-Za-z0-9]{3,20}");
-    private static final String STALE = "This report has changed or is locked. Reload the page and try again.";
+    private static final String STALE = "This report has been modified or locked since you opened it. Please reload the page.";
 
     private static final String REPORT = """
             SELECT r.id, r.borrower_id, b.cust_id, r.report_quarter, r.status, r.version, r.saved_parts,
-                   r.submitted_by
+                   r.submitted_by, r.checked_by
               FROM eoi_report r JOIN eoi_borrower b ON b.id = r.borrower_id
             """;
 
@@ -98,7 +99,7 @@ public class ReportService {
     public Report report(long id) {
         return jdbc.query(REPORT + " WHERE r.id = ?", (rs, _) -> new Report(rs.getLong(1), rs.getLong(2),
                         rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6),
-                        rs.getString(7) == null ? "" : rs.getString(7), rs.getString(8)), id)
+                        rs.getString(7) == null ? "" : rs.getString(7), rs.getString(8), rs.getString(9)), id)
                 .stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
@@ -167,14 +168,14 @@ public class ReportService {
             jdbc.update("INSERT INTO eoi_borrower (id, cust_id) VALUES (?, ?)", borrowerId, id);
         }
         List<Report> earlier = jdbc.query(REPORT + " WHERE r.borrower_id = ?", (rs, _) -> new Report(rs.getLong(1),
-                borrowerId, id, rs.getString(4), rs.getString(5), 0, "", null), borrowerId);
+                borrowerId, id, rs.getString(4), rs.getString(5), 0, "", null, null), borrowerId);
         if (earlier.stream().anyMatch(r -> r.quarter().equals(quarter))) {
             throw new IllegalStateException("A report for this borrower and quarter already exists.");
         }
         long reportId = store.nextId();
         jdbc.update("INSERT INTO eoi_report (id, borrower_id, report_quarter, status) VALUES (?, ?, ?, 'DRAFT')",
                 reportId, borrowerId, quarter);
-        audit(reportId, "CREATED", staff, new Change("", "", "", ""), null);
+        audit(reportId, "CREATED", staff, NONE, null);
         earlier.stream()
                 .filter(r -> quarterEnd(r.quarter()).isBefore(quarterEnd(quarter)))
                 .max(Comparator.comparing(r -> quarterEnd(r.quarter())))
@@ -232,7 +233,7 @@ public class ReportService {
         require(staff, StaffPrincipal.MAKER);
         claim(reportId, version);
         fillFromFinacle(reportId, report(reportId).custId(), staff);
-        audit(reportId, "FINACLE_FETCH", staff, new Change("", "", "", ""), null);
+        audit(reportId, "FINACLE_FETCH", staff, NONE, null);
     }
 
     private void fillFromFinacle(long reportId, String custId, StaffPrincipal staff) {
@@ -290,13 +291,13 @@ public class ReportService {
         Report report = report(reportId);
         String reason = remarks == null ? "" : remarks.strip();
         if (action.needsReason && (reason.length() < 10 || reason.length() > 500)) {
-            throw new IllegalStateException("Enter a reason of 10 to 500 characters.");
+            throw new IllegalStateException("Remarks of 10 to 500 characters are required.");
         }
         if (action == Action.SUBMIT && report.savedParts().length() < Form.PARTS.size()) {
-            throw new IllegalStateException("Open and save every Part (I to VI) before you submit.");
+            throw new IllegalStateException("All six Parts must be saved before the report is submitted.");
         }
         if (action.role.equals(StaffPrincipal.CHECKER) && staff.empNo().equals(report.submittedBy())) {
-            throw new IllegalStateException("You prepared this report. A different officer must check it.");
+            throw new IllegalStateException("You prepared this report. Maker and Checker must be different officers.");
         }
         String sql = action == Action.SUBMIT
                 ? "UPDATE eoi_report SET status = ?, submitted_by = ?, version = version + 1 "
@@ -306,7 +307,11 @@ public class ReportService {
         if (jdbc.update(sql, action.to, staff.empNo(), reportId, version, action.from, action.alsoFrom) == 0) {
             throw new IllegalStateException(STALE);
         }
-        audit(reportId, action.name(), staff, new Change("", "", "", ""), reason);
+        audit(reportId, action.name(), staff, NONE, reason);
+    }
+
+    public void downloaded(long reportId, StaffPrincipal staff) {
+        audit(reportId, "DOWNLOAD", staff, NONE, null);
     }
 
     /** Why the report came back, for the maker to see; empty unless it is RETURNED. */

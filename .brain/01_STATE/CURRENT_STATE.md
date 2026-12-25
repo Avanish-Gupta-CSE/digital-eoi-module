@@ -13,6 +13,9 @@ Report in the Annex II layout on screen, printed to PDF, and as `.xlsx`.
 - Browser run of the whole flow on H2 and Oracle, no script or HTTP errors; the whole flow also on external Tomcat 11.0.30 with Oracle; `dev-start.sh --reset` passes; guardrails pass.
 - Not verified: Oracle 19c, real HRMS / SSO, a real Finacle table. Deploy steps: `../03_SYSTEM/Deploy_UAT.md`.
 
+## Added 2026-12-25 (Decision 029)
+Sign-in rules of UcoRealtyStaff, sign-in and download trail, bank letterhead with Maker / Checker sign-off and page numbers on the PDF, standard banking wording. HRMS query tried on Oracle against tables shaped like Realty's mock HRMS, **not the real HRMS**.
+
 ## Limits to know
 - Finacle is read from one table, `eoi_finacle_data`, whose columns are **our proposal** (`db/schema-finacle.sql`). H2 holds sample rows.
 - Any maker or checker sees every branch's reports: no rule for branch-wise access has been given.

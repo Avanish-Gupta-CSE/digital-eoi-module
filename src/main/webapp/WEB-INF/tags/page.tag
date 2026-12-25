@@ -16,7 +16,7 @@
 <header class="top d-print-none">
     <a class="brand" href="${pageContext.request.contextPath}/dashboard">
         <img src="${pageContext.request.contextPath}/assets/images/uco_bank_logo.png" alt="UCO Bank">
-        <span><strong>Digital EoI</strong><small>Credit information exchange under consortium / multiple banking</small></span>
+        <span><strong>Digital EoI</strong><small>Credit Information Exchange · Consortium / Multiple Banking Arrangement</small></span>
     </a>
     <c:if test="${not empty sessionScope.staff}">
         <div class="who">
@@ -25,7 +25,7 @@
             <span class="role"><c:out value="${sessionScope.staff.role}"/></span>
             <form method="post" action="${pageContext.request.contextPath}/logout">
                 <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
-                <button class="btn btn-sm btn-outline-light">Sign out</button>
+                <button class="btn btn-sm btn-outline-light">Sign Out</button>
             </form>
         </div>
     </c:if>
@@ -36,5 +36,13 @@
     <jsp:doBody/>
 </main>
 <footer class="d-print-none">UCO Bank · Department of Information Technology · Confidential, internal use only</footer>
+<dialog id="confirm" class="d-print-none">
+    <h2>Please confirm</h2>
+    <p></p>
+    <form method="dialog" class="d-flex justify-content-end gap-2">
+        <button class="btn btn-outline-primary" value="no">Cancel</button>
+        <button class="btn btn-primary" value="yes">Confirm</button>
+    </form>
+</dialog>
 </body>
 </html>

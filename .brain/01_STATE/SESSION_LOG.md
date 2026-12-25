@@ -754,3 +754,9 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - Added: return reason shown to the maker, confirmations before submit and approve, step messages, session kept while typing, quarter taken from today's date.
 - Fixed: on external Tomcat the session cookie lacked SameSite and the 30 minute timeout setting.
 - Verified on Tomcat 11.0.30 + Oracle (23ai line). Added `03_SYSTEM/Deploy_UAT.md`.
+
+## 2026-12-25 — Audit items from Realty, PDF letterhead, wording
+- Dashboard date is dd-MM-yyyy.
+- Fixed two defects found by comparison: SSO key was Base64 decoded; retired employees could sign in.
+- Decision 029. Three security classes became one `SecurityFilter`.
+- Verified: 26 tests on Java 25; HRMS sign-in and end-to-end tests on Oracle (23ai line); browser run on external Tomcat 11; simple hostile-input probes found nothing.

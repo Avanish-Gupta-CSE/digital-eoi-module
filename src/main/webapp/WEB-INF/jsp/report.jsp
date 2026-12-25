@@ -8,7 +8,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
         <p class="sub m-0">Customer ID <c:out value="${report.custId}"/> · <c:out value="${report.quarter}"/> · <t:status value="${report.status}"/></p>
         <div class="d-flex gap-2">
-            <c:if test="${maker && report.isEditable()}"><a class="btn btn-outline-primary" href="${base}/edit">Edit</a></c:if>
+            <c:if test="${maker && report.isEditable()}"><a class="btn btn-outline-primary" href="${base}/edit">Edit Report</a></c:if>
             <a class="btn btn-outline-primary" href="${base}/annex2.xlsx">Download Excel</a>
             <button type="button" class="btn btn-outline-primary" data-print>Print / Save as PDF</button>
         </div>
@@ -24,21 +24,21 @@
                 <c:when test="${maker}">
                     <c:if test="${ungraded > 0}"><p class="alert alert-warning">Part VI: <c:out value="${ungraded}"/> item(s) have no grade yet.</p></c:if>
                     <div class="d-flex justify-content-between align-items-center gap-3">
-                        <span>Check the report below, then send it to a checker.</span>
-                        <button class="btn btn-primary" formaction="${base}/action/SUBMIT" data-confirm="Send to the checker? You cannot edit it unless it is returned." <c:out value="${fn:length(report.savedParts) < 6 ? 'disabled' : ''}"/>>Submit to checker</button>
+                        <span>Verify the report below, then submit it for approval.</span>
+                        <button class="btn btn-primary" formaction="${base}/action/SUBMIT" data-confirm="Submit this report for approval? It cannot be edited unless it is returned." <c:out value="${fn:length(report.savedParts) < 6 ? 'disabled' : ''}"/>>Submit for Approval</button>
                     </div>
-                    <c:if test="${fn:length(report.savedParts) < 6}"><small class="text-secondary">Open and save all six Parts to enable this.</small></c:if>
+                    <c:if test="${fn:length(report.savedParts) < 6}"><small class="text-secondary">Save all six Parts to enable submission.</small></c:if>
                 </c:when>
                 <c:otherwise>
-                    <label class="form-label" for="remarks">Reason (needed to return or re-open)</label>
+                    <label class="form-label" for="remarks">Remarks (mandatory to return or re-open)</label>
                     <div class="d-flex flex-wrap gap-2">
                         <input class="form-control flex-grow-1 w-auto" id="remarks" name="remarks" maxlength="500">
                         <c:if test="${report.status == 'SUBMITTED'}">
-                            <button class="btn btn-outline-danger" formaction="${base}/action/RETURN">Return to maker</button>
-                            <button class="btn btn-success" formaction="${base}/action/APPROVE" data-confirm="Approve this report? It is then locked.">Approve</button>
+                            <button class="btn btn-outline-danger" formaction="${base}/action/RETURN">Return for Correction</button>
+                            <button class="btn btn-success" formaction="${base}/action/APPROVE" data-confirm="Approve this report? It will be locked.">Approve</button>
                         </c:if>
                         <c:if test="${report.status == 'APPROVED'}">
-                            <button class="btn btn-outline-danger" formaction="${base}/action/REOPEN">Re-open</button>
+                            <button class="btn btn-outline-danger" formaction="${base}/action/REOPEN">Re-open for Correction</button>
                         </c:if>
                     </div>
                 </c:otherwise>
@@ -47,7 +47,12 @@
     </c:if>
 
     <article class="sheet">
-        <c:if test="${report.status != 'APPROVED'}"><p class="draft">DRAFT: not approved</p></c:if>
+        <header class="letterhead">
+            <img src="${pageContext.request.contextPath}/assets/images/uco_bank_logo.png" alt="UCO Bank">
+            <div><strong>CONFIDENTIAL</strong>
+                <span>Customer ID <c:out value="${report.custId}"/> · <c:out value="${report.quarter}"/> · Position as on <c:out value="${asOn}"/></span></div>
+        </header>
+        <c:if test="${report.status != 'APPROVED'}"><p class="draft">DRAFT - NOT APPROVED</p></c:if>
         <p class="annex">Annex II</p>
         <h1>Format for Credit Information Exchange</h1>
         <c:forEach items="${blocks}" var="b">
@@ -60,13 +65,19 @@
                 </c:forEach>
             </table>
         </c:forEach>
+        <c:if test="${report.status == 'APPROVED'}">
+            <div class="signoff">
+                <span>Prepared by (Maker)<strong>Employee No. <c:out value="${report.submittedBy}"/></strong></span>
+                <span>Approved by (Checker)<strong>Employee No. <c:out value="${report.checkedBy}"/></strong></span>
+            </div>
+        </c:if>
     </article>
 
     <details class="card panel d-print-none mt-4">
-        <summary>History: who did what (<c:out value="${fn:length(history)}"/>)</summary>
+        <summary>Audit Trail (<c:out value="${fn:length(history)}"/>)</summary>
         <div class="table-responsive">
             <table class="table table-sm mt-3">
-                <tr><th>When</th><th>Employee</th><th>Action</th><th>Field</th><th>Old value</th><th>New value / reason</th></tr>
+                <tr><th>Date and Time</th><th>Employee No.</th><th>Activity</th><th>Field</th><th>Previous Value</th><th>Revised Value / Remarks</th></tr>
                 <c:forEach items="${history}" var="e">
                     <tr>
                         <td class="text-nowrap"><c:out value="${e.at}"/></td>
