@@ -17,11 +17,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class HrmsLookupService {
 
-    /** The scales that belong to a checker. Every other scale is a maker. */
-    private static final List<String> CHECKER_SCALES = List.of("IV", "V", "VI", "VII");
-
-    /** The SOL ids that belong to a checker, whatever the scale says. */
-    private static final List<String> CHECKER_SOL_IDS = List.of("7115", "7103");
+    /** Owner rule (Decision 024): Scale 3 and below is maker, Scale 4 and above is checker. */
+    private static final List<String> CHECKER_SCALES = List.of("IV", "V", "VI", "VII", "VIII", "4", "5", "6", "7", "8");
 
     private final JdbcTemplate jdbc;
     private final String schema;
@@ -60,7 +57,7 @@ public class HrmsLookupService {
                 (rs, row) -> rs.getString(1), contact.empNo());
         String scale = scales.isEmpty() ? contact.scaleCode() : scales.get(0);
         return new StaffPrincipal(contact.empNo(), contact.name(), contact.solId(),
-                scale, contact.designation(), roleFor(scale, contact.solId()));
+                scale, contact.designation(), roleFor(scale));
     }
 
     /** Builds a principal from one row of employee_contact_details. */
@@ -71,16 +68,11 @@ public class HrmsLookupService {
         String scaleCode = rs.getString("SCALE_CODE");
         String designation = rs.getString("DESIG");
         return new StaffPrincipal(empNo, name, solId, scaleCode, designation,
-                roleFor(scaleCode, solId));
+                roleFor(scaleCode));
     }
 
-    /** A checker scale or a checker SOL id means checker; everything else is a maker. */
-    public String roleFor(String scaleCode, String solId) {
+    public String roleFor(String scaleCode) {
         String scale = scaleCode == null ? "" : scaleCode.trim().toUpperCase(Locale.ROOT);
-        String sol = solId == null ? "" : solId.trim();
-        if (CHECKER_SCALES.contains(scale) || CHECKER_SOL_IDS.contains(sol)) {
-            return StaffPrincipal.CHECKER;
-        }
-        return StaffPrincipal.MAKER;
+        return CHECKER_SCALES.contains(scale) ? StaffPrincipal.CHECKER : StaffPrincipal.MAKER;
     }
 }

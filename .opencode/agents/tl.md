@@ -122,7 +122,7 @@ ENDPOINT   wrong role   wrong status   wrong owner   no token   test that proves
 
 - A cell with no test is a MAJOR. A missing role/status/owner check is a BLOCKER.
 - Every `${}` printed in a JSP is `<c:out>`; every `<form>` has `_csrf`; new write URLs are in
-  `ReportLockConfig`; state changes write an audit row; no exception text reaches the screen.
+  writes go through `ReportService.claim`; state changes write an audit row; no exception text reaches the screen.
 - Compare with the matching file in `.opencode/patterns/`. Unexplained deviation = MAJOR.
 - Do not approve on the builder's say-so: open the page or call the URL yourself where possible.
 - Add each new kind of defect you find to `.opencode/LESSONS.md` via the Manager.
@@ -133,4 +133,4 @@ build yet, say `not verifiable yet` instead of claiming success.
 ## Definition of done
 
 Design accepted by the Manager, code reviewed with zero blockers, build/test result known,
-`.brain/03_SYSTEM/Change_Map.md` updated with "to change X, edit Y".
+`.brain/03_SYSTEM/Architecture.md` updated if the layout of the code changed.

@@ -1,21 +1,10 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%@ include file="fragments/head.jspf" %>
-<%@ include file="fragments/nav.jspf" %>
-
-<main class="app-main">
-    <div class="data-card entry-card">
-        <p class="page-eyebrow">Digital EoI</p>
-        <h1 class="page-title">Something went wrong</h1>
-        <p class="page-subtitle">
-            The request could not be completed (status <c:out value="${status}"/>).
-            Go back to the dashboard and try again.
-        </p>
-        <div class="entry-actions">
-            <a class="btn btn-primary btn-bank-primary"
-               href="${pageContext.request.contextPath}/dashboard">Back to Dashboard</a>
-        </div>
+<%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
+<t:page title="Something went wrong">
+    <div class="card panel signin">
+        <h1>Something went wrong</h1>
+        <p class="sub">The request could not be completed (status <c:out value="${status}"/>).</p>
+        <a class="btn btn-primary" href="${pageContext.request.contextPath}/dashboard">Back to dashboard</a>
     </div>
-</main>
-
-<%@ include file="fragments/foot.jspf" %>
+</t:page>

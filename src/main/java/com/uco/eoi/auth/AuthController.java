@@ -81,7 +81,7 @@ public class AuthController {
             return null;
         }
         StaffPrincipal staff = hrmsLookupService.findByEmployeeNumber(empNo);
-        return staff != null ? staff : devStaff(empNo);
+        return staff != null ? staff : devStaff(empNo, null);
     }
 
     /**
@@ -114,6 +114,7 @@ public class AuthController {
     @PostMapping("/login")
     public String login(@RequestParam(name = "empNo", required = false) String empNo,
                         @RequestParam(name = "otp", required = false) String otp,
+                        @RequestParam(name = "as", required = false) String as,
                         HttpServletRequest request,
                         Model model) {
         if (!devLoginEnabled) {
@@ -139,7 +140,7 @@ public class AuthController {
         }
         StaffPrincipal staff = hrmsLookupService.findByEmployeeNumber(empNo.trim());
         if (staff == null) {
-            staff = devStaff(empNo.trim());
+            staff = devStaff(empNo.trim(), as);
         }
         if (staff == null) {
             model.addAttribute("errorMessage",
@@ -159,14 +160,16 @@ public class AuthController {
     }
 
     /**
-     * A stand-in officer for a laptop with no HRMS. Only used when the dev login is on.
+     * A stand-in officer for a laptop with no HRMS, only when the dev login is on. The form asks
+     * whether to act as maker or checker, so both sides of the workflow can be tried.
      */
-    private StaffPrincipal devStaff(String empNo) {
+    private StaffPrincipal devStaff(String empNo, String as) {
         if (!devLoginEnabled) {
             return null;
         }
-        return new StaffPrincipal(empNo, "Dev Officer", "7115", "V", "Credit Officer",
-                StaffPrincipal.CHECKER);
+        boolean checker = StaffPrincipal.CHECKER.equals(as);
+        return new StaffPrincipal(empNo, checker ? "Dev Checker" : "Dev Maker", "0000", checker ? "IV" : "I",
+                "Officer", checker ? StaffPrincipal.CHECKER : StaffPrincipal.MAKER);
     }
 
     /**

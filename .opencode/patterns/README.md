@@ -1,12 +1,10 @@
-# Golden patterns
+# How to change the application
 
-Start from the matching file. Do not invent a structure. Each pattern names the real file to copy
-and the checklist to finish. If your task fits none, ask the Tech Lead before coding.
-
-| Task | Pattern |
+| Task | What to edit |
 |---|---|
-| A new button/form that writes | `new-write-endpoint.md` |
-| A new form in a JSP | `new-form.md` |
-| A new child table (add/delete rows of a report) | `new-child-table.md` |
-| A new maker-checker action | `new-workflow-action.md` |
-| A test for any of the above | `new-endpoint-test.md` |
+| A new field | one line in `report/Form.java`, one column in `db/schema.sql`, one row in `report/Annex2.java` if printed. Screens, validation, history and carry-forward follow. |
+| A new repeating list | a `Section` in `Form.java`, a table (with `report_id`) in `schema.sql`, rows in `Annex2.java` |
+| A field that comes from Finacle | mark it `F` or `FM`, add it to the section's `finSql` and to `schema-finacle.sql` |
+| A new workflow step | a value of `ReportService.Action` and its button in `report.jsp` |
+
+Then: `sh scripts/check-guardrails.sh` and `mvn test` (Java 25).

@@ -24,8 +24,5 @@ Options are copied from the RBI "Broad guidelines" table in the BRD scan (pages 
 
 RBI note: a contract classified NPA and still NPA on the exchange date is shown as Below Par.
 
-## Open
-1. The form needs one grade per item (I to VI). When sub-parameters differ, does the maker pick it, or is it derived (for example the worst)?
-2. What does the report print for a sub-parameter marked Other? The form allows only Good / Satisfactory / Below Par.
-3. Full wording for Track record (Satisfactory); "-do-" is read as repeating Integrity's Below Par text.
-4. Derivatives has no item of its own on the form: under which item is it shown?
+Built as choice cards (2026-12-25). The maker picks each item's grade; only that is printed. Derivative points are shown as a guide with no grade.
+Open questions: end of `../01_STATE/FIELD_SOURCE_MAP.md`.

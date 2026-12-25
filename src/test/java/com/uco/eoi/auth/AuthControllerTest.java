@@ -27,6 +27,18 @@ import org.springframework.web.servlet.view.InternalResourceViewResolver;
  */
 class AuthControllerTest {
 
+    @Test
+    @DisplayName("Scale 3 and below is maker, Scale 4 and above is checker (Decision 024)")
+    void roleComesFromTheScale() {
+        HrmsLookupService hrms = new HrmsLookupService(emptyJdbc(), "");
+        for (String scale : new String[] {"I", "II", "III", "3", "", null}) {
+            org.assertj.core.api.Assertions.assertThat(hrms.roleFor(scale)).isEqualTo(StaffPrincipal.MAKER);
+        }
+        for (String scale : new String[] {"IV", "V", "VII", "4"}) {
+            org.assertj.core.api.Assertions.assertThat(hrms.roleFor(scale)).isEqualTo(StaffPrincipal.CHECKER);
+        }
+    }
+
     private static final byte[] KEY = "0123456789abcdef".getBytes(StandardCharsets.UTF_8);
     private static final String KEY_BASE64 = Base64.getEncoder().encodeToString(KEY);
 

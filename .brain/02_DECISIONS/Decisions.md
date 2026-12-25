@@ -336,3 +336,12 @@
 * **Context:** Owner asked to start with design. Current tables hold Part I per borrower, so a later edit changes approved reports.
 * **Decision:** Proposed in `03_SYSTEM/design/`: per-quarter copy of Part I, Part-wise entry screens, RBI-format report, conduct table, field change history, Finacle data through DIT-made tables. Maker picks the Part VI final grade (owner: okay).
 * **Status:** Proposed, awaiting owner approval (the final-grade point is accepted).
+
+---
+
+### Decision 028: Rebuild around one form description; one table (or more) per Part
+* **Date:** 2026-12-25
+* **Context:** Owner asked to rethink from scratch: Java 25, at least a table per Part, polished UI, minimal code.
+* **Decision:** (1) `report/Form.java` describes the form once and drives screens, validation, history, Finacle fetch and carry-forward. (2) Tables `eoi_part1`..`eoi_part6` with child tables, all per report. (3) One save route per Part; version + status guard replaces `ReportLockInterceptor`. (4) `.xlsx` written with the JDK, no POI. (5) Part VI is chosen by the maker; `ConductScoringService` removed (supersedes the automated scoring rule). (6) Part V amounts are entered in Rs crore, so the across-currencies total is a plain sum (supersedes that part of Decision 018). (7) Every page needs sign-in on every profile. (8) The Rs 5 crore dashboard filter and the CSV export are removed.
+* **Consequences / Rationale:** App code went from about 6,400 to 2,900 lines. New fields are one line plus a column. The schema is not compatible with the old one.
+* **Status:** In Force.

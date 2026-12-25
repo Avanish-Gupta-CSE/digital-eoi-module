@@ -1,0 +1,4 @@
+<%@ tag pageEncoding="UTF-8" body-content="empty" %>
+<%@ attribute name="value" required="true" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<span class="status status-<c:out value='${value}'/>"><c:out value="${value == 'SUBMITTED' ? 'With checker' : value == 'APPROVED' ? 'Approved' : value == 'RETURNED' ? 'Returned' : value == 'OVERDUE' ? 'Overdue' : 'Draft'}"/></span>

@@ -741,3 +741,10 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-24 — Design proposal
 - Ran the app (tests 63/63 with -Djava.version=21) and reviewed the screens. Added `03_SYSTEM/design/` (mockup, ER, plan). Recorded open questions. Found: approved reports change when borrower data is edited later. No application code changed.
+
+## 2026-12-25 — Application rebuilt (Decision 028)
+- Owner: use Java 25, a table per Part at least, rethink from scratch, polished UI with minimal code.
+- Replaced the report, borrower and view layers and the schema; kept SSO, HRMS, CSRF and header filters.
+- Verified: 27 tests on Java 25, end-to-end tests also on Oracle (23ai line), browser run, WAR, dev-start, guardrails.
+- Guardrail script: now checks `.tag` files; GET forms need no token; `Store.java` may build SQL from `Form` names.
+- Removed the stale docs RESUME_HERE, Change_Map, AnnexII_Schema_Design and design/DESIGN.

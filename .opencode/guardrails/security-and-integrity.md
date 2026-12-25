@@ -12,31 +12,24 @@ More examples: `.opencode/patterns/`. Past mistakes: `.opencode/LESSONS.md`.
 
 | # | Rule | Copy this |
 |---|---|---|
-| 1 | **Escape output.** Every `${...}` that prints text in a JSP goes through `<c:out value="${...}"/>`, also inside attributes. Only `contextPath`, numeric ids and `c:` tag attributes may be bare. | `fragments/report-part1-3.jspf` |
-| 2 | **CSRF.** Every `<form>` (also `<form:form>`) carries `<input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">`. GET never changes data. | `fragments/nav.jspf` (logout form) |
-| 3 | **Who may do it (role).** Check the role on the server, not by hiding a button. | `WorkflowController.notChecker` |
-| 4 | **From which status.** The UPDATE itself carries `AND status IN (...)`; zero rows updated = refuse with a message. Never read-then-write. | `WorkflowService.SET_APPROVED` |
-| 5 | **Whose row.** Any `/reports/{id}/x/{rowId}` SQL matches the parent too: `WHERE id = ? AND report_id = ?`. | `ReportExposureRepository.deleteCurrency` |
-| 6 | **Frozen reports.** A new write URL under `/reports/{id}/...` must be added to `ReportLockConfig`, or editing an approved report stays possible. Workflow actions are the only exceptions. | `ReportLockConfig` |
-| 7 | **Audit.** A state change writes an `eoi_audit_log` row in the same `@Transactional` method. | `WorkflowService.writeAudit` |
-| 8 | **Errors.** Never show exception text, SQL or stack traces. Catch, flash a plain message, redirect. | `ReportChildExceptionHandler` |
-| 9 | **No secrets.** No password, key, token or default credential in code, properties or SQL seeds except `h2-init.sql`. Values come from environment variables. | `application.properties` |
-| 10 | **Exports.** A CSV/Excel cell starting with `= + - @` is prefixed with `'`. | `ReportEditController.csvCell` |
+| 1 | **Escape output.** Every `${...}` that prints text in a JSP or tag file goes through `<c:out>`, also inside attributes. | `WEB-INF/tags/input.tag` |
+| 2 | **CSRF.** Every posting `<form>` carries `<input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">`. GET never changes data. | `WEB-INF/tags/page.tag` |
+| 3 | **Who may do it (role).** Check the role on the server, not by hiding a button. | `ReportService.require` |
+| 4 | **From which status.** The UPDATE itself carries the status (and version); zero rows = refuse. Never read-then-write. | `ReportService.claim`, `ReportService.act` |
+| 5 | **Whose row.** SQL on a report's row also matches `report_id`. | `Store.save` |
+| 6 | **Frozen reports.** Report data is written only after `claim(reportId, version)` in the same transaction. A new write path must call it. | `ReportService.save` |
+| 7 | **Audit.** Every status change and value change writes `eoi_audit` in the same transaction. | `ReportService.write` |
+| 8 | **Errors.** Never show SQL or stack traces. Throw `IllegalStateException` with a plain message. | `ReportController.refused` |
+| 9 | **No secrets.** No password, key, token or default credential in code or properties. | `application.properties` |
+| 10 | **Exports.** Excel cells are written as text, never as formulas. | `Xlsx.row` |
 
-SQL is always a bound `?` parameter. The only `+` allowed in a SQL string joins two literals, or the
-configured HRMS schema name.
+SQL values are always bound `?` parameters. Table and column names are concatenated in `Store` only, and
+come from `Form`.
 
-## The four negative tests (required for every new endpoint)
+## The negative tests (required for every new POST)
 
-Passing the happy path proves nothing. Each new POST endpoint gets a test for each of these, in the
-style of `ReportLockTest` and `SecurityFiltersTest`:
-
-1. **Wrong role** — a maker calls a checker action → refused, nothing written.
-2. **Wrong status** — the report is APPROVED/SUBMITTED (or DRAFT for a checker action) → refused.
-3. **Wrong owner** — row id belongs to another report → nothing changes.
-4. **No token** — POST without `_csrf` → refused (covered globally by `CsrfFilter`; add a case only if you add a new filter path).
-
-If a case truly does not apply, write `n/a because ...` in the report. Silence is a failure.
+In the style of `ApplicationTest.refusals`: **wrong role**, **wrong status or stale version**,
+**another report's row id**, and escaping of typed text. CSRF is covered by `SecurityFiltersTest`.
 
 ## Before you start any new area
 

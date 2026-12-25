@@ -1,48 +1,20 @@
-<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%@ include file="fragments/head.jspf" %>
-<c:set var="hideStaff" value="true"/>
-<%@ include file="fragments/nav.jspf" %>
-
-<main class="login-main">
-
-    <div class="data-card login-card">
-        <h1 class="login-title">Sign in to the Digital EoI module</h1>
-        <p class="login-subtitle">
-            For development and UAT only. In production the officer comes in through the
-            bank single sign-on link.
-        </p>
-
-        <c:if test="${not empty errorMessage}">
-            <p class="login-error" role="alert"><c:out value="${errorMessage}"/></p>
-        </c:if>
-
+<%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
+<t:page title="Sign in">
+    <div class="card panel signin">
+        <h1>Sign in</h1>
+        <p class="sub">In production you come in through the bank single sign-on link. This form is for development and UAT.</p>
+        <c:if test="${not empty errorMessage}"><p class="alert alert-danger" role="alert"><c:out value="${errorMessage}"/></p></c:if>
         <form method="post" action="${pageContext.request.contextPath}/login">
             <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
-            <div class="login-field">
-                <label for="empNo">Employee number</label>
-                <input type="text" id="empNo" name="empNo" autocomplete="username"
-                       maxlength="20" required
-                       value="<c:out value='${param.empNo}'/>">
-            </div>
-
-            <div class="login-field">
-                <label for="otp">One-time password</label>
-                <input type="password" id="otp" name="otp" autocomplete="one-time-code"
-                       maxlength="12" required>
-            </div>
-
-            <div class="entry-actions">
-                <button type="submit" class="btn-bank-primary">Sign in</button>
-            </div>
+            <label class="form-label" for="empNo">Employee number</label>
+            <input class="form-control mb-3" id="empNo" name="empNo" autocomplete="username" maxlength="20" required value="<c:out value='${param.empNo}'/>">
+            <label class="form-label" for="otp">One-time password</label>
+            <input class="form-control mb-3" type="password" id="otp" name="otp" autocomplete="one-time-code" maxlength="12" required>
+            <label class="form-label" for="as">Sign in as (only where there is no HRMS)</label>
+            <select class="form-select mb-4" id="as" name="as"><option value="MAKER">Maker (Scale 3 and below)</option><option value="CHECKER">Checker (Scale 4 and above)</option></select>
+            <button class="btn btn-primary w-100">Sign in</button>
         </form>
-
-        <p class="login-note">
-            The one-time password is sent to the mobile number registered in the HRMS.
-            If it does not arrive, contact the HRMS team with your employee number.
-        </p>
     </div>
-
-</main>
-
-<%@ include file="fragments/foot.jspf" %>
+</t:page>

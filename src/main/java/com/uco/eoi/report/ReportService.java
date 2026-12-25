@@ -1,63 +1,333 @@
 package com.uco.eoi.report;
 
-import com.uco.eoi.report.ReportView.*;
-import java.math.BigDecimal;
+import com.uco.eoi.auth.StaffPrincipal;
+import com.uco.eoi.common.IndianMoney;
+import com.uco.eoi.report.Form.Section;
+import com.uco.eoi.report.Store.Change;
+import com.uco.eoi.report.Store.Row;
+import java.nio.ByteBuffer;
+import java.nio.CharBuffer;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Assembles the Annex II report of one borrower and quarter.
- *
- * The service owns exactly one rule: the Part V nets (Annex II Part V, Decision 018).
- * Everything else is reading the tables and putting them in the order the annex prints them.
- */
+/** The rules: who may do what to a report, and in which state. */
 @Service
 public class ReportService {
 
-    private final ReportRepository repository;
-
-    public ReportService(ReportRepository repository) {
-        this.repository = repository;
+    public record Report(long id, long borrowerId, String custId, String quarter, String status, int version,
+            String savedParts, String submittedBy) {
+        public boolean isEditable() {
+            return status.equals("DRAFT") || status.equals("RETURNED");
+        }
     }
 
-    /** The whole report, or null when no report carries that id. */
-    public ReportView report(long reportId) {
-        ReportHeader header = repository.findHeader(reportId).orElse(null);
-        if (header == null) {
-            return null;
+    public record Line(long id, String custId, String name, String sanctioned, String outstanding,
+            String status, int partsSaved, boolean overdue) {
+    }
+
+    public record Event(String at, String who, String role, String action, String field, String oldValue,
+            String newValue, String remarks) {
+    }
+
+    /** The maker-checker steps: from which states, to which, by whom. */
+    public enum Action {
+        SUBMIT(StaffPrincipal.MAKER, "DRAFT", "RETURNED", "SUBMITTED", false),
+        APPROVE(StaffPrincipal.CHECKER, "SUBMITTED", "SUBMITTED", "APPROVED", false),
+        RETURN(StaffPrincipal.CHECKER, "SUBMITTED", "SUBMITTED", "RETURNED", true),
+        REOPEN(StaffPrincipal.CHECKER, "APPROVED", "APPROVED", "RETURNED", true);
+
+        final String role;
+        final String from;
+        final String alsoFrom;
+        final String to;
+        final boolean needsReason;
+
+        Action(String role, String from, String alsoFrom, String to, boolean needsReason) {
+            this.role = role;
+            this.from = from;
+            this.alsoFrom = alsoFrom;
+            this.to = to;
+            this.needsReason = needsReason;
         }
-        return new ReportView(
-                header.reportId(), header.quarter(), header.status(),
-                header.borrower(), header.report(),
-                repository.findDirectors(header.borrowerId()),
-                repository.findAlliedActivities(header.borrowerId()),
-                repository.findOtherBanks(header.borrowerId()),
-                repository.findFacilities(header.reportId()),
-                repository.findDerivatives(header.reportId()),
-                netExposures(repository.findCurrencyPositions(header.reportId())),
-                repository.findExperience(header.reportId()),
-                repository.findRubric(header.reportId()));
+    }
+
+    private static final Pattern QUARTER = Pattern.compile("Q[1-4]FY\\d{4}");
+    private static final Pattern CUST_ID = Pattern.compile("[A-Za-z0-9]{3,20}");
+    private static final String STALE = "This report has changed or is locked. Reload the page and try again.";
+
+    private static final String REPORT = """
+            SELECT r.id, r.borrower_id, b.cust_id, r.report_quarter, r.status, r.version, r.saved_parts,
+                   r.submitted_by
+              FROM eoi_report r JOIN eoi_borrower b ON b.id = r.borrower_id
+            """;
+
+    private static final String DASHBOARD = """
+            SELECT r.id, b.cust_id, p.borrower_name, r.status, r.saved_parts,
+                   (SELECT SUM(f.sanctioned_amount) FROM eoi_part3_facility f WHERE f.report_id = r.id) AS sanctioned,
+                   (SELECT SUM(f.outstanding_amount) FROM eoi_part3_facility f WHERE f.report_id = r.id) AS outstanding
+              FROM eoi_report r
+              JOIN eoi_borrower b ON b.id = r.borrower_id
+              LEFT JOIN eoi_part1 p ON p.report_id = r.id
+             WHERE r.report_quarter = ?
+             ORDER BY p.borrower_name, b.cust_id
+            """;
+
+    private final JdbcTemplate jdbc;
+    private final Store store;
+    private final int dueDays;
+
+    public ReportService(JdbcTemplate jdbc, Store store, @Value("${eoi.due-days}") int dueDays) {
+        this.jdbc = jdbc;
+        this.store = store;
+        this.dueDays = dueDays;
+    }
+
+    public Report report(long id) {
+        return jdbc.query(REPORT + " WHERE r.id = ?", (rs, _) -> new Report(rs.getLong(1), rs.getLong(2),
+                        rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6),
+                        rs.getString(7) == null ? "" : rs.getString(7), rs.getString(8)), id)
+                .stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** Every section of a report, keyed as in Form. */
+    public Map<String, List<Row>> data(long reportId) {
+        Map<String, List<Row>> data = new LinkedHashMap<>();
+        Form.SECTIONS.forEach(s -> data.put(s.key(), store.rows(s, reportId)));
+        return data;
+    }
+
+    public List<Line> dashboard(String quarter) {
+        boolean late = LocalDate.now().isAfter(quarterEnd(quarter).plusDays(dueDays));
+        return jdbc.query(DASHBOARD, (rs, _) -> {
+            String parts = rs.getString("saved_parts");
+            return new Line(rs.getLong("id"), rs.getString("cust_id"), rs.getString("borrower_name"),
+                    IndianMoney.format(rs.getBigDecimal("sanctioned")),
+                    IndianMoney.format(rs.getBigDecimal("outstanding")), rs.getString("status"),
+                    parts == null ? 0 : parts.length(), late && !rs.getString("status").equals("APPROVED"));
+        }, quarter);
+    }
+
+    public List<String> quarters() {
+        return jdbc.queryForList("SELECT DISTINCT report_quarter FROM eoi_report", String.class);
+    }
+
+    /** The last day of a quarter written like Q3FY2627 (April to March year). */
+    public static LocalDate quarterEnd(String quarter) {
+        if (!QUARTER.matcher(quarter).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        int q = quarter.charAt(1) - '0';
+        int year = 2000 + Integer.parseInt(quarter.substring(q == 4 ? 6 : 4, q == 4 ? 8 : 6));
+        int month = q == 4 ? 3 : 3 + q * 3;
+        return LocalDate.of(year, month, month == 3 || month == 12 ? 31 : 30);
     }
 
     /**
-     * Part V arithmetic, exactly as Annex II prints it (Decision 018): short net = short long
-     * minus short short, long net = long long minus long short, and the printed
-     * "Overall Net Position (I - II)" = short net minus long net.
-     *
-     * There is no total across currencies: without FX rates it would be a wrong figure, so it
-     * is not printed at all. The amounts are not rounded, so the annex figures stay exact.
+     * A new report: the borrower's previous quarter is carried forward (Parts I to V), then
+     * Finacle values are laid over it. The name is only needed when Finacle does not know the id.
      */
-    static List<CurrencyRow> netExposures(List<RawCurrency> raw) {
-        List<CurrencyRow> rows = new ArrayList<>();
-        for (RawCurrency position : raw) {
-            BigDecimal shortNet = position.shortLong().subtract(position.shortShort());
-            BigDecimal longNet = position.longLong().subtract(position.longShort());
-            rows.add(new CurrencyRow(position.currency(),
-                    position.shortLong(), position.shortShort(), shortNet,
-                    position.longLong(), position.longShort(), longNet,
-                    shortNet.subtract(longNet)));
+    @Transactional
+    public long create(String custId, String quarter, String name, StaffPrincipal staff) {
+        require(staff, StaffPrincipal.MAKER);
+        String id = custId.strip();
+        if (!CUST_ID.matcher(id).matches()) {
+            throw new IllegalStateException("Enter the Customer ID: 3 to 20 letters or digits.");
         }
-        return rows;
+        quarterEnd(quarter);
+        List<Long> borrower = jdbc.queryForList("SELECT id FROM eoi_borrower WHERE cust_id = ?", Long.class, id);
+        boolean inFinacle = !jdbc.queryForList(
+                "SELECT cust_id FROM eoi_fin_customer WHERE cust_id = ?", String.class, id).isEmpty();
+        if (borrower.isEmpty() && !inFinacle && name.isBlank()) {
+            throw new IllegalStateException("Customer ID " + id + " is not found in Finacle. Check it, "
+                    + "or type the borrower's name as well to create the report by hand.");
+        }
+        long borrowerId = borrower.isEmpty() ? store.nextId() : borrower.getFirst();
+        if (borrower.isEmpty()) {
+            jdbc.update("INSERT INTO eoi_borrower (id, cust_id) VALUES (?, ?)", borrowerId, id);
+        }
+        List<Report> earlier = jdbc.query(REPORT + " WHERE r.borrower_id = ?", (rs, _) -> new Report(rs.getLong(1),
+                borrowerId, id, rs.getString(4), rs.getString(5), 0, "", null), borrowerId);
+        if (earlier.stream().anyMatch(r -> r.quarter().equals(quarter))) {
+            throw new IllegalStateException("A report for this borrower and quarter already exists.");
+        }
+        long reportId = store.nextId();
+        jdbc.update("INSERT INTO eoi_report (id, borrower_id, report_quarter, status) VALUES (?, ?, ?, 'DRAFT')",
+                reportId, borrowerId, quarter);
+        audit(reportId, "CREATED", staff, new Change("", "", "", ""), null);
+        earlier.stream()
+                .filter(r -> quarterEnd(r.quarter()).isBefore(quarterEnd(quarter)))
+                .max(Comparator.comparing(r -> quarterEnd(r.quarter())))
+                .ifPresent(previous -> carryForward(previous.id(), reportId));
+        if (!name.isBlank() && !inFinacle && store.rows(Form.SECTIONS.getFirst(), reportId).isEmpty()) {
+            Row row = Row.blank();
+            row.v().put("borrower_name", name.strip());
+            write(Form.SECTIONS.getFirst(), reportId, List.of(row), staff);
+        }
+        fillFromFinacle(reportId, id, staff);
+        return reportId;
+    }
+
+    private void carryForward(long from, long to) {
+        for (Section s : Form.SECTIONS) {
+            if (s.part() == 6) {
+                continue;   // experience is of the period: graded afresh every quarter
+            }
+            List<Row> copy = store.rows(s, from).stream().map(ReportService::unsaved).toList();
+            copy.forEach(r -> r.v().remove("changes_shareholding"));
+            store.save(s, to, null, copy, List.of(), new ArrayList<>());
+        }
+    }
+
+    private static Row unsaved(Row row) {
+        return new Row("", row.v(), new ArrayList<>(row.kids().stream().map(ReportService::unsaved).toList()));
+    }
+
+    /**
+     * Saves one Part. Returns the problems, empty when saved. Nothing is written when a value
+     * is wrong, and nothing at all unless the report is still editable at the version the maker saw.
+     */
+    @Transactional
+    public List<String> save(long reportId, int version, int part, Map<String, List<Row>> posted,
+            StaffPrincipal staff) {
+        require(staff, StaffPrincipal.MAKER);
+        List<Section> sections = Form.SECTIONS.stream().filter(s -> s.part() == part).toList();
+        List<String> errors = new ArrayList<>();
+        sections.forEach(s -> errors.addAll(store.check(s, posted.getOrDefault(s.key(), List.of()))));
+        if (sections.isEmpty() || !errors.isEmpty()) {
+            return errors;
+        }
+        claim(reportId, version);
+        String saved = report(reportId).savedParts();
+        if (!saved.contains(String.valueOf(part))) {
+            jdbc.update("UPDATE eoi_report SET saved_parts = ? WHERE id = ?", saved + part, reportId);
+        }
+        sections.forEach(s -> write(s, reportId, posted.getOrDefault(s.key(), List.of()), staff));
+        return errors;
+    }
+
+    /** Pulls Finacle again. Finacle fields are replaced; everything the maker typed is kept. */
+    @Transactional
+    public void fetch(long reportId, int version, StaffPrincipal staff) {
+        require(staff, StaffPrincipal.MAKER);
+        claim(reportId, version);
+        fillFromFinacle(reportId, report(reportId).custId(), staff);
+        audit(reportId, "FINACLE_FETCH", staff, new Change("", "", "", ""), null);
+    }
+
+    private void fillFromFinacle(long reportId, String custId, StaffPrincipal staff) {
+        for (Section s : Form.SECTIONS) {
+            if (s.finSql() == null) {
+                continue;
+            }
+            List<Row> rows = new ArrayList<>(store.rows(s, reportId));
+            merge(s, rows, store.finacle(s, custId));
+            if (s.child() != null) {
+                rows.stream().filter(r -> !r.v().getOrDefault("account_no", "").isEmpty())
+                        .forEach(r -> merge(s.child(), r.kids(),
+                                store.finacle(s.child(), custId, r.v().get("account_no"))));
+            }
+            List<String> errors = store.check(s, rows);
+            if (!errors.isEmpty()) {
+                throw new IllegalStateException("A value from Finacle cannot be saved. " + errors.getFirst());
+            }
+            write(s, reportId, rows, staff);
+        }
+    }
+
+    /** Lays Finacle rows over ours: same key updates only Finacle's non-empty values, else adds. */
+    private static void merge(Section s, List<Row> ours, List<Row> finacle) {
+        for (Row incoming : finacle) {
+            ours.stream()
+                    .filter(row -> s.match().stream().allMatch(key -> row.v().getOrDefault(key, "")
+                            .equalsIgnoreCase(incoming.v().getOrDefault(key, ""))))
+                    .findFirst()
+                    .ifPresentOrElse(row -> incoming.v().forEach((k, v) -> {
+                        if (!v.isEmpty()) {
+                            row.v().put(k, v);
+                        }
+                    }), () -> ours.add(incoming));
+        }
+    }
+
+    private void write(Section s, long reportId, List<Row> rows, StaffPrincipal staff) {
+        List<Change> changes = new ArrayList<>();
+        store.save(s, reportId, null, rows, store.rows(s, reportId), changes);
+        changes.forEach(c -> audit(reportId, c.action(), staff, c, null));
+    }
+
+    /** Takes the row lock: fails unless the report is editable and unchanged since the page was shown. */
+    private void claim(long reportId, int version) {
+        if (jdbc.update("UPDATE eoi_report SET version = version + 1 WHERE id = ? AND version = ? "
+                + "AND status IN ('DRAFT', 'RETURNED')", reportId, version) == 0) {
+            throw new IllegalStateException(STALE);
+        }
+    }
+
+    @Transactional
+    public void act(long reportId, Action action, int version, String remarks, StaffPrincipal staff) {
+        require(staff, action.role);
+        Report report = report(reportId);
+        String reason = remarks == null ? "" : remarks.strip();
+        if (action.needsReason && (reason.length() < 10 || reason.length() > 500)) {
+            throw new IllegalStateException("Enter a reason of 10 to 500 characters.");
+        }
+        if (action == Action.SUBMIT && report.savedParts().length() < Form.PARTS.size()) {
+            throw new IllegalStateException("Open and save every Part (I to VI) before you submit.");
+        }
+        if (action.role.equals(StaffPrincipal.CHECKER) && staff.empNo().equals(report.submittedBy())) {
+            throw new IllegalStateException("You prepared this report. A different officer must check it.");
+        }
+        String sql = action == Action.SUBMIT
+                ? "UPDATE eoi_report SET status = ?, submitted_by = ?, version = version + 1 "
+                        + "WHERE id = ? AND version = ? AND status IN (?, ?)"
+                : "UPDATE eoi_report SET status = ?, checked_by = ?, version = version + 1 "
+                        + "WHERE id = ? AND version = ? AND status IN (?, ?)";
+        if (jdbc.update(sql, action.to, staff.empNo(), reportId, version, action.from, action.alsoFrom) == 0) {
+            throw new IllegalStateException(STALE);
+        }
+        audit(reportId, action.name(), staff, new Change("", "", "", ""), reason);
+    }
+
+    public List<Event> history(long reportId) {
+        return jdbc.query("SELECT TO_CHAR(created_at, 'DD-MM-YYYY HH24:MI'), actor_id, actor_role, action, "
+                        + "field_name, old_value, new_value, remarks FROM eoi_audit WHERE report_id = ? "
+                        + "ORDER BY id DESC",
+                (rs, _) -> new Event(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)), reportId);
+    }
+
+    private void audit(long reportId, String action, StaffPrincipal staff, Change change, String remarks) {
+        jdbc.update("INSERT INTO eoi_audit (id, report_id, action, actor_id, actor_role, field_name, old_value, "
+                        + "new_value, remarks, created_at) VALUES (eoi_seq.NEXTVAL, ?, ?, ?, ?, ?, ?, ?, ?, "
+                        + "CURRENT_TIMESTAMP)",
+                reportId, action, staff.empNo(), staff.role(), cut(change.field(), 250),
+                cut(change.oldValue(), 2000), cut(change.newValue(), 2000), remarks);
+    }
+
+    /** Oracle counts VARCHAR in bytes, so a long value is cut to the column's size in UTF-8. */
+    private static String cut(String text, int bytes) {
+        ByteBuffer out = ByteBuffer.allocate(bytes);
+        CharBuffer in = CharBuffer.wrap(text);
+        StandardCharsets.UTF_8.newEncoder().encode(in, out, true);   // stops before a character that does not fit
+        return text.substring(0, in.position());
+    }
+
+    private static void require(StaffPrincipal staff, String role) {
+        if (!role.equals(staff.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
     }
 }

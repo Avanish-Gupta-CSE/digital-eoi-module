@@ -95,5 +95,10 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 4. Finacle table: DIT is to create it with all values to fetch. When, with which columns, and refreshed how often? (`../03_SYSTEM/design/DESIGN.md`)
 5. Written confirmation of the field split.
 
+6. Part V prints "Overall Net Position (I - II)". Built literally (short-term net less long-term net). Is it meant to be the sum?
+7. By which date is a quarter's report due? (placeholder: 45 days)
+8. Should a branch see only its own borrowers?
+9. Track record, "Satisfactory": the RBI scan cuts the wording off after "Executions /".
+
 Accepted by the owner: the maker picks the final grade, with sub-point colours as a guide.
-To build: record who changed what (Finacle values are editable; field edits are not logged today).
+Built: every value change is recorded with who and when.
