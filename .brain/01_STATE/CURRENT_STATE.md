@@ -18,7 +18,7 @@ Sign-in rules of UcoRealtyStaff, sign-in and download trail, bank letterhead wit
 
 ## Limits to know
 - Finacle is read from one table, `eoi_finacle_data`, whose columns are **our proposal** (`db/schema-finacle.sql`). H2 holds sample rows.
-- Any maker or checker sees every branch's reports: no rule for branch-wise access has been given.
+- Reports are filled at branches. By the owner's decision, any maker or checker can see every branch's reports for now. A report does not store the branch SOL.
 - Overdue = not approved `eoi.due-days` (45, our placeholder) after quarter end.
 - The old Rs 5 crore dashboard filter is gone: every report created is listed.
 - The schema is new. A database holding the old tables must be recreated (`dev-start.sh --reset` on Docker).

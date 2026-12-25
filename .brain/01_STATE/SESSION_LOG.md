@@ -760,3 +760,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 - Fixed two defects found by comparison: SSO key was Base64 decoded; retired employees could sign in.
 - Decision 029. Three security classes became one `SecurityFilter`.
 - Verified: 26 tests on Java 25; HRMS sign-in and end-to-end tests on Oracle (23ai line); browser run on external Tomcat 11; simple hostile-input probes found nothing.
+
+## 2026-12-25 — Branch access decided
+- Owner: reports are filled at branches; no access restriction for now. No code change.

@@ -352,5 +352,5 @@
 * **Date:** 2026-12-25
 * **Context:** Owner asked to avoid what the Realty application already fixed after audit and scans.
 * **Decision:** (1) SSO key is used as plain text, as the bank's applications do. (2) Retired employees and postings with no readable scale get no access (supersedes "anything else is maker"). (3) Today's posting overrides SOL and scale; executives check. (4) A stand-in officer exists only where there is no HRMS. (5) Sign-in, refusal, sign-out and Excel download are written to `eoi_audit`. (6) Wrong OTPs lock the employee number as well as the address. (7) `Cross-Origin-Embedder-Policy` header added. (8) Security headers, form token and sign-in check merged into one filter.
-* **Not taken:** branch / zone wise access (Realty has it by zone). Needs a rule from the owner.
+* **Not taken:** branch / zone wise access (Realty has it by zone). Owner, 2026-12-25: reports are filled at branches; no restriction for now.
 * **Status:** In Force.
