@@ -40,7 +40,7 @@
     <h2>Please confirm</h2>
     <p></p>
     <form method="dialog" class="d-flex justify-content-end gap-2">
-        <button class="btn btn-outline-primary" value="no">Cancel</button>
+        <button class="btn btn-outline-primary" value="no">Go Back</button>
         <button class="btn btn-primary" value="yes">Confirm</button>
     </form>
 </dialog>

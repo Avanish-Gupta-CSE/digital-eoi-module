@@ -30,6 +30,12 @@
                         <button class="btn btn-primary" formaction="${base}/action/SUBMIT" data-confirm="Submit this report for approval? It cannot be edited unless it is returned." <c:out value="${fn:length(report.savedParts) < 6 || ungraded > 0 ? 'disabled' : ''}"/>>Submit for Approval</button>
                     </div>
                     <c:if test="${fn:length(report.savedParts) < 6}"><small class="text-secondary">Save all six Parts to enable submission.</small></c:if>
+                    <c:if test="${report.status == 'DRAFT'}">
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <input class="form-control flex-grow-1 w-auto" name="remarks" maxlength="500" placeholder="Created by mistake? Give the reason" aria-label="Reason for cancelling">
+                            <button class="btn btn-outline-danger" formaction="${base}/action/CANCEL" data-confirm="Cancel this report? It leaves the dashboard; creating it again brings it back.">Cancel Report</button>
+                        </div>
+                    </c:if>
                 </c:when>
                 <c:otherwise>
                     <label class="form-label" for="remarks">Remarks (mandatory to return or re-open)</label>
@@ -54,7 +60,7 @@
             <div><strong>CONFIDENTIAL</strong>
                 <span>Customer ID <c:out value="${report.custId}"/> · <c:out value="${report.quarter}"/> · Position as on <c:out value="${asOn}"/></span></div>
         </header>
-        <c:if test="${report.status != 'APPROVED'}"><p class="draft">DRAFT - NOT APPROVED</p></c:if>
+        <c:if test="${report.status != 'APPROVED'}"><p class="draft"><c:out value="${report.status == 'CANCELLED' ? 'CANCELLED' : 'DRAFT - NOT APPROVED'}"/></p></c:if>
         <p class="annex">Annex II</p>
         <h1>Format for Credit Information Exchange</h1>
         <c:forEach items="${blocks}" var="b">

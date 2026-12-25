@@ -466,6 +466,51 @@ class ApplicationTest {
         }
     }
 
+    @Test
+    @DisplayName("the Excel file says whose report it is and for which date")
+    void excelIsIdentified() throws Exception {
+        Browser maker = new Browser("600020", "MAKER");
+        long id = maker.create("XLS020", "Excel Ltd");
+        assertThat(excel(maker, id)).contains("Customer ID XLS020", "Q3FY2627", "Position as on 31-12-2026");
+    }
+
+    @Test
+    @DisplayName("values that came from Finacle are not shown as typed by the maker")
+    void auditMarksFinacleValues() {
+        finacle("AUD021", "F1", 500);
+        Browser maker = new Browser("600021", "MAKER");
+        long id = maker.create("AUD021", "");
+        assertThat(maker.history(id)).contains("FINACLE_ADDED").doesNotContain(">ADDED<");
+    }
+
+    @Test
+    @DisplayName("a borrower reported before, with no report this quarter, is on the dashboard as not started")
+    void notStartedBorrowers() {
+        jdbc.update("INSERT INTO eoi_borrower VALUES (800022, 'NOT022')");
+        jdbc.update("INSERT INTO eoi_report VALUES (800022, 800022, 'Q2FY2627', 'APPROVED', 1, '123456', 'M', 'C')");
+        String page = new Browser("600022", "MAKER").get("/dashboard?quarter=Q3FY2627").body();
+        assertThat(page).contains("NOT022", "Not Started");
+        assertThat(new Browser("600023", "CHECKER").get("/dashboard?quarter=Q1FY2627").body()).doesNotContain("NOT022");
+    }
+
+    @Test
+    @DisplayName("a draft created by mistake can be cancelled, leaves the dashboard, and can be restored")
+    void cancelDraft() {
+        Browser maker = new Browser("600024", "MAKER");
+        Browser checker = new Browser("600025", "CHECKER");
+        long id = maker.create("CAN024", "Cancel Ltd");
+        assertThat(checker.act(id, "CANCEL", "Wrong customer id").statusCode()).isEqualTo(403);
+        assertThat(maker.act(id, "CANCEL", "no").body()).contains("are required");
+        assertThat(maker.act(id, "CANCEL", "Wrong customer id").body()).contains("Report cancelled.", "CANCELLED");
+        assertThat(maker.get("/dashboard?quarter=Q3FY2627").body()).doesNotContain("CAN024");
+        assertThat(maker.get("/reports/" + id + "/edit").uri().getPath()).doesNotEndWith("/edit");
+        assertThat(maker.create("CAN024", "Cancel Ltd")).isEqualTo(id);
+        maker.complete(id);
+        maker.act(id, "SUBMIT", "");
+        checker.act(id, "RETURN", "Please correct it");
+        assertThat(maker.act(id, "CANCEL", "Wrong customer id").body()).contains("modified or locked");
+    }
+
     private void finacle(String custId, String account, int outstanding) {
         jdbc.update("INSERT INTO eoi_finacle_data (cust_id, record_type, borrower_name) VALUES (?, 'CUSTOMER', 'T Ltd')",
                 custId);

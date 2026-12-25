@@ -25,13 +25,14 @@ final class Xlsx {
     private static final int HEADING = 1;
     private static final int CELL = 2;
 
-    static byte[] of(String status, List<Annex2.Block> blocks) {
+    static byte[] of(String status, String identity, List<Annex2.Block> blocks) {
         StringBuilder rows = new StringBuilder();
         if (!status.equals("APPROVED")) {
-            row(rows, HEADING, List.of("", "DRAFT - NOT APPROVED"));
+            row(rows, HEADING, List.of("", status.equals("CANCELLED") ? "CANCELLED" : "DRAFT - NOT APPROVED"));
         }
         row(rows, HEADING, List.of("", "UCO BANK - CONFIDENTIAL"));
         row(rows, HEADING, List.of("", "Annex II: Format for Credit Information Exchange"));
+        row(rows, 0, List.of("", identity));
         for (Annex2.Block block : blocks) {
             row(rows, 0, List.of());
             if (!block.part().isEmpty()) {

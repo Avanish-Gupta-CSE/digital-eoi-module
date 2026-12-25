@@ -36,7 +36,7 @@ public class AuthController {
                           HrmsLookupService hrmsLookupService,
                           @Value("${sso.encryption.key:}") String encryptionKey,
                           @Value("${uco.sso.dev-login-enabled:false}") boolean devLoginEnabled,
-                          @Value("${uco.sso.test-otp:123456}") String testOtp,
+                          @Value("${uco.sso.test-otp:}") String testOtp,
                           LoginThrottle throttle,
                           JdbcTemplate jdbc) {
         this.ssoToken = ssoToken;
@@ -136,7 +136,7 @@ public class AuthController {
         if (throttle.isLocked(address) || throttle.isLocked(id)) {
             return refuse(model, "Too many wrong attempts. Please try again after 15 minutes.");
         }
-        if (!sameText(testOtp, otp.strip())) {
+        if (testOtp.isBlank() || !sameText(testOtp, otp.strip())) {   // no OTP set: nobody in
             throttle.recordFailure(address);
             throttle.recordFailure(id);
             trail("LOGIN_FAILED", id, "-", request);

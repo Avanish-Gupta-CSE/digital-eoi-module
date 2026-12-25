@@ -47,7 +47,9 @@ public class ReportService {
         SUBMIT(StaffPrincipal.MAKER, "DRAFT", "RETURNED", "SUBMITTED", false),
         APPROVE(StaffPrincipal.CHECKER, "SUBMITTED", "SUBMITTED", "APPROVED", false),
         RETURN(StaffPrincipal.CHECKER, "SUBMITTED", "SUBMITTED", "RETURNED", true),
-        REOPEN(StaffPrincipal.CHECKER, "APPROVED", "APPROVED", "RETURNED", true);
+        REOPEN(StaffPrincipal.CHECKER, "APPROVED", "APPROVED", "RETURNED", true),
+        /** Only a draft that was never submitted: for a report created by mistake. */
+        CANCEL(StaffPrincipal.MAKER, "DRAFT", "DRAFT", "CANCELLED", true);
 
         final String role;
         final String from;
@@ -82,7 +84,18 @@ public class ReportService {
               FROM eoi_report r
               JOIN eoi_borrower b ON b.id = r.borrower_id
               LEFT JOIN eoi_part1 p ON p.report_id = r.id
-             WHERE r.report_quarter = ?
+             WHERE r.report_quarter = ? AND r.status <> 'CANCELLED'
+             ORDER BY p.borrower_name, b.cust_id
+            """;
+
+    /** Reports of borrowers that have none for the quarter asked. */
+    private static final String WITHOUT_REPORT = """
+            SELECT b.cust_id, p.borrower_name, r.report_quarter
+              FROM eoi_report r
+              JOIN eoi_borrower b ON b.id = r.borrower_id
+              LEFT JOIN eoi_part1 p ON p.report_id = r.id
+             WHERE r.status <> 'CANCELLED' AND NOT EXISTS (SELECT 1 FROM eoi_report x
+                   WHERE x.borrower_id = r.borrower_id AND x.report_quarter = ? AND x.status <> 'CANCELLED')
              ORDER BY p.borrower_name, b.cust_id
             """;
 
@@ -113,13 +126,31 @@ public class ReportService {
 
     public List<Line> dashboard(String quarter) {
         boolean late = LocalDate.now().isAfter(quarterEnd(quarter).plusDays(dueDays));
-        return jdbc.query(DASHBOARD, (rs, _) -> {
+        List<Line> lines = new ArrayList<>(jdbc.query(DASHBOARD, (rs, _) -> {
             String parts = rs.getString("saved_parts");
             return new Line(rs.getLong("id"), rs.getString("cust_id"), rs.getString("borrower_name"),
                     IndianMoney.format(rs.getBigDecimal("sanctioned")),
                     IndianMoney.format(rs.getBigDecimal("outstanding")), rs.getString("status"),
                     parts == null ? 0 : parts.length(), late && !rs.getString("status").equals("APPROVED"));
+        }, quarter));
+        lines.addAll(notStarted(quarter, late));
+        return lines;
+    }
+
+    /** Borrowers reported in an earlier quarter and not yet in this one (only once it has begun). */
+    private List<Line> notStarted(String quarter, boolean late) {
+        LocalDate end = quarterEnd(quarter);
+        if (end.isAfter(quarterEnd(quarterOf(LocalDate.now())))) {
+            return List.of();
+        }
+        Map<String, Line> lines = new LinkedHashMap<>();
+        jdbc.query(WITHOUT_REPORT, rs -> {
+            if (quarterEnd(rs.getString("report_quarter")).isBefore(end)) {
+                String custId = rs.getString("cust_id");
+                lines.put(custId, new Line(0, custId, rs.getString("borrower_name"), "", "", "NOT_STARTED", 0, late));
+            }
         }, quarter);
+        return List.copyOf(lines.values());
     }
 
     public List<String> quarters() {
@@ -172,15 +203,22 @@ public class ReportService {
         }
         List<Report> earlier = jdbc.query(REPORT + " WHERE r.borrower_id = ?", (rs, _) -> new Report(rs.getLong(1),
                 borrowerId, id, rs.getString(4), rs.getString(5), 0, "", null, null), borrowerId);
-        if (earlier.stream().anyMatch(r -> r.quarter().equals(quarter))) {
-            throw new IllegalStateException("A report for this borrower and quarter already exists.");
+        Optional<Report> same = earlier.stream().filter(r -> r.quarter().equals(quarter)).findFirst();
+        if (same.isPresent()) {
+            // creating a cancelled report again brings it back, with what it held
+            if (jdbc.update("UPDATE eoi_report SET status = 'DRAFT', version = version + 1 "
+                    + "WHERE id = ? AND status = 'CANCELLED'", same.get().id()) == 0) {
+                throw new IllegalStateException("A report for this borrower and quarter already exists.");
+            }
+            audit(same.get().id(), "RESTORED", staff, NONE, null);
+            return same.get().id();
         }
         long reportId = store.nextId();
         jdbc.update("INSERT INTO eoi_report (id, borrower_id, report_quarter, status) VALUES (?, ?, ?, 'DRAFT')",
                 reportId, borrowerId, quarter);
         audit(reportId, "CREATED", staff, NONE, null);
         earlier.stream()
-                .filter(r -> quarterEnd(r.quarter()).isBefore(quarterEnd(quarter)))
+                .filter(r -> !r.status().equals("CANCELLED") && quarterEnd(r.quarter()).isBefore(quarterEnd(quarter)))
                 .max(Comparator.comparing(r -> quarterEnd(r.quarter())))
                 .ifPresent(previous -> carryForward(previous.id(), reportId));
         if (!name.isBlank() && !inFinacle && store.rows(Form.SECTIONS.getFirst(), reportId).isEmpty()) {
@@ -190,7 +228,7 @@ public class ReportService {
             if (!errors.isEmpty()) {
                 throw new IllegalStateException(errors.getFirst());
             }
-            write(Form.SECTIONS.getFirst(), reportId, List.of(row), staff);
+            write(Form.SECTIONS.getFirst(), reportId, List.of(row), staff, "");
         }
         fillFromFinacle(reportId, id, staff);
         return reportId;
@@ -234,7 +272,7 @@ public class ReportService {
         if (!saved.contains(String.valueOf(part))) {
             jdbc.update("UPDATE eoi_report SET saved_parts = ? WHERE id = ?", saved + part, reportId);
         }
-        sections.forEach(s -> write(s, reportId, posted.getOrDefault(s.key(), List.of()), staff));
+        sections.forEach(s -> write(s, reportId, posted.getOrDefault(s.key(), List.of()), staff, ""));
         return errors;
     }
 
@@ -264,7 +302,7 @@ public class ReportService {
             if (!errors.isEmpty()) {
                 throw new IllegalStateException("A value from Finacle cannot be saved. " + errors.getFirst());
             }
-            write(s, reportId, rows, staff);
+            write(s, reportId, rows, staff, "FINACLE_");
         }
     }
 
@@ -292,10 +330,10 @@ public class ReportService {
         }
     }
 
-    private void write(Section s, long reportId, List<Row> rows, StaffPrincipal staff) {
+    private void write(Section s, long reportId, List<Row> rows, StaffPrincipal staff, String source) {
         List<Change> changes = new ArrayList<>();
         store.save(s, reportId, null, rows, store.rows(s, reportId), changes);
-        changes.forEach(c -> audit(reportId, c.action(), staff, c, null));
+        changes.forEach(c -> audit(reportId, source + c.action(), staff, c, null));
     }
 
     /** Takes the row lock: fails unless the report is editable and unchanged since the page was shown. */
@@ -327,11 +365,10 @@ public class ReportService {
                 || prepared(reportId, staff.empNo()))) {
             throw new IllegalStateException("You prepared this report. Maker and Checker must be different officers.");
         }
-        String sql = action == Action.SUBMIT
-                ? "UPDATE eoi_report SET status = ?, submitted_by = ?, version = version + 1 "
-                        + "WHERE id = ? AND version = ? AND status IN (?, ?)"
-                : "UPDATE eoi_report SET status = ?, checked_by = ?, version = version + 1 "
-                        + "WHERE id = ? AND version = ? AND status IN (?, ?)";
+        // submitted_by or checked_by, by who acted; a cancel changes neither
+        String column = action == Action.SUBMIT ? "submitted_by" : "checked_by";
+        String sql = "UPDATE eoi_report SET status = ?, " + (action == Action.CANCEL ? "submitted_by = COALESCE(submitted_by, ?)"
+                : column + " = ?") + ", version = version + 1 WHERE id = ? AND version = ? AND status IN (?, ?)";
         if (jdbc.update(sql, action.to, staff.empNo(), reportId, version, action.from, action.alsoFrom) == 0) {
             throw new IllegalStateException(STALE);
         }

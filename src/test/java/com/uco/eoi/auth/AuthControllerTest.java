@@ -13,6 +13,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
@@ -182,5 +183,16 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .view().name("login"));
+    }
+
+    @Test
+    @DisplayName("with no test OTP set, the OTP form lets nobody in")
+    void login_withNoOtpConfigured_isRefused() throws Exception {
+        JdbcTemplate jdbc = database();
+        new ResourceDatabasePopulator(new ClassPathResource("db/schema.sql")).execute(jdbc.getDataSource());
+        AuthController controller = new AuthController(new SsoToken(), new HrmsLookupService(jdbc, ""),
+                KEY_TEXT, true, "", new LoginThrottle(), jdbc);
+        assertThat(controller.login("E12345", "", null, new MockHttpServletRequest(),
+                new org.springframework.ui.ExtendedModelMap())).isEqualTo("login");
     }
 }

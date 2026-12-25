@@ -58,7 +58,7 @@ public class ReportController {
         quarters.add(ReportService.quarterOf(ReportService.quarterEnd(current).minusMonths(3)));
         List<ReportService.Line> lines = reports.dashboard(selected);
         Map<String, Long> counts = new LinkedHashMap<>();
-        for (String status : List.of("DRAFT", "SUBMITTED", "RETURNED", "APPROVED")) {
+        for (String status : List.of("NOT_STARTED", "DRAFT", "SUBMITTED", "RETURNED", "APPROVED")) {
             counts.put(status, lines.stream().filter(l -> l.status().equals(status)).count());
         }
         counts.put("OVERDUE", lines.stream().filter(ReportService.Line::overdue).count());
@@ -98,7 +98,9 @@ public class ReportController {
                 .header(HttpHeaders.CONTENT_TYPE, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"AnnexII_" + report.custId() + "_" + report.quarter() + ".xlsx\"")
-                .body(Xlsx.of(report.status(), Annex2.of(reports.data(id), report.savedParts())));
+                .body(Xlsx.of(report.status(), "Customer ID " + report.custId() + " · " + report.quarter()
+                        + " · Position as on " + ReportService.quarterEnd(report.quarter()).format(Annex2.DMY),
+                        Annex2.of(reports.data(id), report.savedParts())));
     }
 
     @GetMapping("/reports/{id}/edit")
@@ -204,6 +206,7 @@ public class ReportController {
             case APPROVE -> "Report approved.";
             case RETURN -> "Report returned to the maker for correction.";
             case REOPEN -> "Report re-opened for correction.";
+            case CANCEL -> "Report cancelled.";
         });
         return "redirect:/reports/" + id;
     }

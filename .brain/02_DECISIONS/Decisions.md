@@ -362,3 +362,11 @@
 * **Context:** A full review found reports could be approved empty, carried balances looked current, and Finacle values could block or duplicate.
 * **Decision:** (1) Submit needs the borrower name, all six Part VI grades, a balance outstanding for every facility, and type plus details for every security. (2) The balance outstanding is not carried to the next quarter. (3) Only the balance outstanding may be negative (credit balance). (4) Nobody who entered or changed a report as maker may check it. (5) No report for a quarter that has not begun. (6) `fin_key` keeps which Finacle row a row came from, so a corrected row is not added again.
 * **Status:** In Force. (1) and (2) are ours, not stated by the bank.
+
+---
+
+### Decision 031: Not Started borrowers, cancelling a draft, test OTP
+* **Date:** 2026-12-25
+* **Context:** Smaller points of the code review.
+* **Decision:** (1) A borrower with a report in an earlier quarter and none in a begun quarter is listed as Not Started (and can be overdue). A borrower never reported is not listed: the bank has given no borrower list. (2) A maker can cancel a draft that was never submitted, with a reason; it is kept, and creating it again restores it. (3) Audit entries for values taken from Finacle are marked `FINACLE_ADDED` / `FINACLE_CHANGED`. (4) The test OTP has no default outside the H2 profile.
+* **Status:** In Force. (1) and (2) are ours, not stated by the bank.

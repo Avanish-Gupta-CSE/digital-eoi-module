@@ -5,6 +5,15 @@ let added = 0;
 let dirty = false;
 let typedAt = 0;
 
+// A dashboard row shows when it matches both the chosen tile and the search box.
+function filterRows() {
+    const status = document.querySelector('.tile.on').dataset.filter;
+    const text = document.querySelector('[data-search]').value.toLowerCase();
+    all('tr[data-row]').forEach(row => {
+        row.hidden = !row.dataset.row.includes(status) || !row.textContent.toLowerCase().includes(text);
+    });
+}
+
 // Indian grouping and crore, shown under every rupee box.
 function hint(input) {
     if (input.dataset.type !== 'MONEY') return;
@@ -32,17 +41,14 @@ document.addEventListener('click', event => {
         window.print();
     } else if ('filter' in button.dataset) {
         all('.tile').forEach(tile => tile.classList.toggle('on', tile === button));
-        all('tr[data-row]').forEach(row => {
-            row.hidden = button.dataset.filter !== '' && !row.dataset.row.includes(button.dataset.filter);
-        });
+        filterRows();
     }
 });
 
 document.addEventListener('input', event => {
     const input = event.target;
     if (input.matches('[data-search]')) {
-        const text = input.value.toLowerCase();
-        all('tr[data-row]').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(text); });
+        filterRows();
     } else if (input.closest('form[data-guard]')) {
         dirty = true;
         typedAt = Date.now();

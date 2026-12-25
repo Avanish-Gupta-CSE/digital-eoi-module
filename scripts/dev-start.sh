@@ -29,6 +29,8 @@ SERVICE=${EOI_DB_SERVICE:-FREEPDB1}
 PORT=${EOI_DB_PORT:-1521}
 # The HTTP port of the application.
 APP_PORT=${SERVER_PORT:-8082}
+# The demo one-time password for this local database.
+TEST_OTP=${TEST_OTP:-123456}
 
 # Where sqlplus lives inside the Oracle Free image.
 SQLPLUS=${EOI_SQLPLUS:-/opt/oracle/product/23ai/dbhomeFree/bin/sqlplus}
@@ -157,7 +159,7 @@ cd "$ROOT_DIR"
 mvn -o -q clean package -DskipTests
 
 echo "==> Starting the application on port $APP_PORT"
-DEV_LOGIN_ENABLED=true EOI_DB_USER="$APP_USER" EOI_DB_PASSWORD="$APP_PASSWORD" nohup mvn -o spring-boot:run -Dspring-boot.run.arguments="--server.port=$APP_PORT" > "$LOG_FILE" 2>&1 < /dev/null &
+DEV_LOGIN_ENABLED=true TEST_OTP="$TEST_OTP" EOI_DB_USER="$APP_USER" EOI_DB_PASSWORD="$APP_PASSWORD" nohup mvn -o spring-boot:run -Dspring-boot.run.arguments="--server.port=$APP_PORT" > "$LOG_FILE" 2>&1 < /dev/null &
 APP_PID=$!
 echo "$APP_PID" > "$RUN_DIR/eoi.pid"
 
@@ -191,5 +193,5 @@ rm -f "$RUN_DIR/eoi.pid"
 
 echo
 echo "Ready. Start it yourself with:"
-echo "  mvn -o spring-boot:run -Dspring-boot.run.arguments=\"--server.port=$APP_PORT\""
+echo "  DEV_LOGIN_ENABLED=true TEST_OTP=<otp> EOI_DB_PASSWORD=<password> mvn -o spring-boot:run -Dspring-boot.run.arguments=\"--server.port=$APP_PORT\""
 echo "The log of the last run is in $LOG_FILE"

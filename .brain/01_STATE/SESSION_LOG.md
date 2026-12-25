@@ -767,3 +767,7 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-25 — Code review and 12 fixes
 - Fixed: UTF-8 form reading, submit completeness, credit balances, carried balances, duplicate rows on re-fetch, SSO token shapes, Enter key in remarks, security type and details, lost update after an error page, editor approving, long text and odd dates, concurrent create and future quarters.
 - Verified: 38 tests (H2), 17 application tests on Oracle 23ai, Enter key and negative balance in a browser.
+
+## 2026-12-25 — Smaller review points
+- Not Started borrowers on the dashboard, cancel a draft, Excel identity line, search with tile filter, Finacle values marked in the audit trail, no default test OTP.
+- Verified: 43 tests (H2), 21 application tests on Oracle 23ai, filter/create/cancel in a browser.

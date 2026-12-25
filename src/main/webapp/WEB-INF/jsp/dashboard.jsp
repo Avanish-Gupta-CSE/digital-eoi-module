@@ -16,7 +16,7 @@
     </div>
 
     <div class="tiles">
-        <button type="button" class="tile on" data-filter="">All Reports<b><c:out value="${lines.size()}"/></b></button>
+        <button type="button" class="tile on" data-filter="">All Borrowers<b><c:out value="${lines.size()}"/></b></button>
         <c:forEach items="${counts}" var="count">
             <button type="button" class="tile <c:out value='${count.key}'/>" data-filter="<c:out value='${count.key}'/>">
                 <t:status value="${count.key}"/><b><c:out value="${count.value}"/></b>
@@ -50,7 +50,17 @@
                         <td class="text-end"><c:out value="${empty l.outstanding ? '-' : l.outstanding}"/></td>
                         <td><progress max="6" value="<c:out value='${l.partsSaved}'/>"></progress> <small><c:out value="${l.partsSaved}"/>/6</small></td>
                         <td><t:status value="${l.status}"/><c:if test="${l.overdue}"> <t:status value="OVERDUE"/></c:if></td>
-                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="${root}/reports/${l.id}">View</a></td>
+                        <td class="text-end">
+                            <c:if test="${l.status != 'NOT_STARTED'}"><a class="btn btn-sm btn-outline-primary" href="${root}/reports/${l.id}">View</a></c:if>
+                            <c:if test="${l.status == 'NOT_STARTED' && sessionScope.staff.role == 'MAKER'}">
+                                <form method="post" action="${root}/reports">
+                                    <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
+                                    <input type="hidden" name="quarter" value="<c:out value='${quarter}'/>">
+                                    <input type="hidden" name="custId" value="<c:out value='${l.custId}'/>">
+                                    <button class="btn btn-sm btn-primary">Create Report</button>
+                                </form>
+                            </c:if>
+                        </td>
                     </tr>
                 </c:forEach>
                 </tbody>
