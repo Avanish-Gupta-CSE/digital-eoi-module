@@ -23,7 +23,7 @@
     </c:when>
     <c:when test="${f.type == 'MONEY' || f.type == 'NUMBER'}">
         <input class="form-control num" inputmode="decimal" name="<c:out value='${name}'/>" value="<c:out value='${value}'/>"
-               pattern="[0-9,]+(\.[0-9]{1,2})?" title="A number, at most 2 decimals" data-type="<c:out value='${f.type}'/>"
+               pattern="<c:out value="${f.name == 'outstanding_amount' ? '-?' : ''}"/>[0-9,]+(\.[0-9]{1,2})?" title="A number, at most 2 decimals" data-type="<c:out value='${f.type}'/>"
                aria-label="<c:out value='${f.label}'/>">
     </c:when>
     <c:otherwise>

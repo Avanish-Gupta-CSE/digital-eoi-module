@@ -763,3 +763,7 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 
 ## 2026-12-25 — Branch access decided
 - Owner: reports are filled at branches; no access restriction for now. No code change.
+
+## 2026-12-25 — Code review and 12 fixes
+- Fixed: UTF-8 form reading, submit completeness, credit balances, carried balances, duplicate rows on re-fetch, SSO token shapes, Enter key in remarks, security type and details, lost update after an error page, editor approving, long text and odd dates, concurrent create and future quarters.
+- Verified: 38 tests (H2), 17 application tests on Oracle 23ai, Enter key and negative balance in a browser.

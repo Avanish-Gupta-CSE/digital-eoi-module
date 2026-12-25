@@ -19,8 +19,10 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
@@ -33,6 +35,13 @@ class ApplicationTest {
 
     @Value("${local.server.port}")
     private int port;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private static final String[] GRADES = {"part6.0.g_funded", "GOOD", "part6.0.g_contingent", "GOOD",
+        "part6.0.g_covenants", "GOOD", "part6.0.g_systems", "GOOD", "part6.0.g_management", "GOOD",
+        "part6.0.g_overall", "GOOD"};
 
     /** One signed-in officer with its own cookies and form token. */
     private class Browser {
@@ -69,7 +78,11 @@ class ApplicationTest {
         }
 
         long create(String custId) {
-            String url = post("/reports", List.of("custId", custId, "quarter", "Q3FY2627")).uri().getPath();
+            return create(custId, "");
+        }
+
+        long create(String custId, String name) {
+            String url = post("/reports", List.of("custId", custId, "quarter", "Q3FY2627", "name", name)).uri().getPath();
             assertThat(url).matches("/reports/\\d+/edit");
             return Long.parseLong(url.split("/")[2]);
         }
@@ -120,6 +133,20 @@ class ApplicationTest {
                 }
             }
             return post("/reports/" + id + "/save", fields);
+        }
+
+        /** Saves every Part, grading all of Part VI, so the report can be submitted. */
+        void complete(long id) {
+            for (int part = 1; part <= 5; part++) {
+                save(id, part);
+            }
+            save(id, 6, GRADES);
+        }
+
+        String version(String page) {
+            var m = Pattern.compile("name=\"version\" value=\"(\\d+)\"").matcher(page);
+            assertThat(m.find()).isTrue();
+            return m.group(1);
         }
 
         HttpResponse<String> act(long id, String action, String remarks) {
@@ -195,7 +222,8 @@ class ApplicationTest {
         maker.save(id, 4, "derivatives.A1.notional_amount", "12.5");
         maker.save(id, 5, "currencies.n1.currency", "USD", "currencies.n1.short_long", "12",
                 "currencies.n1.short_short", "7.5");
-        maker.save(id, 6, "part6.0.g_funded", "GOOD", "part6.0.od_times", "OTHER", "part6.0.od_times_other", "none");
+        maker.save(id, 6, GRADES);
+        maker.save(id, 6, "part6.0.od_times", "OTHER", "part6.0.od_times_other", "none");
 
         String sheet = maker.sheet(id);
         assertThat(sheet).contains("₹ 4,50,00,000.00", "Capacity expansion", "20.00", "Residential flat", "12.50",
@@ -240,9 +268,7 @@ class ApplicationTest {
     void preparerCannotApprove() {
         Browser maker = new Browser("333333", "MAKER");
         long id = maker.create("100200302");
-        for (int part = 1; part <= 6; part++) {
-            maker.save(id, part);
-        }
+        maker.complete(id);
         maker.act(id, "SUBMIT", "");
 
         assertThat(new Browser("333333", "CHECKER").act(id, "APPROVE", "").body())
@@ -297,5 +323,153 @@ class ApplicationTest {
         assertThat(ReportService.quarterOf(LocalDate.of(2026, 4, 1))).isEqualTo("Q1FY2627");
         assertThat(ReportService.quarterOf(LocalDate.of(2026, 12, 31))).isEqualTo("Q3FY2627");
         assertThat(ReportService.quarterOf(LocalDate.of(2027, 1, 1))).isEqualTo("Q4FY2627");
+    }
+
+    @Test
+    @DisplayName("1: Hindi, rupee signs and curly quotes are saved as typed")
+    void unicodeSurvivesSaving() {
+        Browser maker = new Browser("600001", "MAKER");
+        long id = maker.create("UNI001", "Unicode Ltd");
+        String text = "इस्पात ₹ “steel”";
+        maker.save(id, 1, "part1.0.business_main", text);
+        maker.save(id, 1);
+        assertThat(maker.form(id, 1)).contains(text);
+    }
+
+    @Test
+    @DisplayName("2: a report without all six grades cannot be submitted")
+    void ungradedCannotBeSubmitted() {
+        Browser maker = new Browser("600002", "MAKER");
+        long id = maker.create("BLANK02", "Blank Ltd");
+        for (int part = 1; part <= 6; part++) {
+            maker.save(id, part);
+        }
+        assertThat(maker.act(id, "SUBMIT", "").body()).contains("six Part VI grades");
+    }
+
+    @Test
+    @DisplayName("3: a credit balance from Finacle does not block the report")
+    void negativeBalance() {
+        finacle("NEG001", "N1", -12000);
+        Browser maker = new Browser("600003", "MAKER");
+        long id = maker.create("NEG001", "");
+        assertThat(maker.form(id, 3)).contains("-12000");
+        assertThat(maker.save(id, 3).body()).contains("Part 3 saved.");
+    }
+
+    @Test
+    @DisplayName("4: last quarter's balance is not carried forward, and must be given before submission")
+    void oldBalanceIsNotCarried() {
+        jdbc.update("INSERT INTO eoi_borrower VALUES (800004, 'CLOSED4')");
+        jdbc.update("INSERT INTO eoi_report VALUES (800004, 800004, 'Q2FY2627', 'APPROVED', 1, '123456', 'M', 'C')");
+        jdbc.update("INSERT INTO eoi_part3_facility (id, report_id, account_no, outstanding_amount) "
+                + "VALUES (800004, 800004, 'OLD4', 80000000)");
+        Browser maker = new Browser("600004", "MAKER");
+        long id = maker.create("CLOSED4", "Closed Ltd");
+        assertThat(maker.form(id, 3)).contains("OLD4").doesNotContain("80000000");
+        maker.complete(id);
+        assertThat(maker.act(id, "SUBMIT", "").body()).contains("balance outstanding", "OLD4");
+    }
+
+    @Test
+    @DisplayName("5: fetching again does not bring back what the maker corrected as a second row")
+    void fetchAfterCorrection() {
+        Browser maker = new Browser("600005", "MAKER");
+        jdbc.update("INSERT INTO eoi_finacle_data (cust_id, record_type, person_name) VALUES ('DUP005', 'DIRECTOR', 'A Sen')");
+        finacle("DUP005", "D1", 100);
+        jdbc.update("INSERT INTO eoi_finacle_data (cust_id, record_type, account_no, security_type, description) "
+                + "VALUES ('DUP005', 'SECURITY', 'D1', 'PRIMARY', 'Land')");
+        long id = maker.create("DUP005", "");
+        maker.save(id, 1, "directors.0.person_name", "Shri A Sen");
+        maker.save(id, 3, "facilities.0.securities.0.description", "Land and building");
+        maker.post("/reports/" + id + "/fetch", List.of("version", maker.version(maker.get("/reports/" + id + "/edit").body())));
+        assertThat(maker.form(id, 1)).contains("A Sen").doesNotContain("directors.1.person_name");
+        assertThat(maker.form(id, 3)).doesNotContain("facilities.0.securities.1.description");
+    }
+
+    @Test
+    @DisplayName("7: pressing Enter in the checker's remarks does nothing")
+    void enterDoesNotReturnTheReport() {
+        Browser maker = new Browser("600007", "MAKER");
+        long id = maker.create("ENTER7", "Enter Ltd");
+        maker.complete(id);
+        maker.act(id, "SUBMIT", "");
+        String page = new Browser("600077", "CHECKER").get("/reports/" + id).body();
+        String form = page.substring(page.indexOf("class=\"card panel d-print-none\""));
+        assertThat(form.indexOf("<button type=\"submit\" disabled hidden>"))
+                .isBetween(0, form.indexOf("action/RETURN"));
+    }
+
+    @Test
+    @DisplayName("8: a security needs both its type and its details")
+    void securityNeedsTypeAndDetails() {
+        Browser maker = new Browser("600008", "MAKER");
+        long id = maker.create("SEC008", "Security Ltd");
+        assertThat(maker.save(id, 3, "facilities.n1.account_no", "S1",
+                "facilities.n1.securities.n1.description", "Plot").body()).contains("Not saved", "Security offered");
+    }
+
+    @Test
+    @DisplayName("9: a stale page shown again after an error cannot overwrite the other maker's work")
+    void staleErrorPage() {
+        Browser first = new Browser("600009", "MAKER");
+        Browser second = new Browser("600099", "MAKER");
+        long id = first.create("TWO009", "Two Ltd");
+        List<String> old = first.form(id, 1);
+        second.save(id, 1, "part1.0.business_main", "BY SECOND");
+        old.addAll(List.of("directors.n1.person_name", "X", "directors.n1.net_worth", "-1"));
+        String page = first.post("/reports/" + id + "/save", old).body();
+        old.set(old.indexOf("version") + 1, first.version(page.substring(page.indexOf("id=\"entry\""))));
+        old.set(old.indexOf("directors.n1.net_worth") + 1, "1");
+        assertThat(first.post("/reports/" + id + "/save", old).body()).contains("modified or locked");
+    }
+
+    @Test
+    @DisplayName("10: an officer who edited a report cannot check it")
+    void editorCannotApprove() {
+        Browser maker = new Browser("600010", "MAKER");
+        long id = maker.create("EDIT10", "Edit Ltd");
+        maker.complete(id);
+        new Browser("600011", "MAKER").act(id, "SUBMIT", "");
+        assertThat(new Browser("600010", "CHECKER").act(id, "APPROVE", "").body())
+                .contains("must be different officers");
+    }
+
+    @Test
+    @DisplayName("11: over-long text and odd dates are refused with a message, never an error page")
+    void longTextIsRefused() {
+        Browser maker = new Browser("600012", "MAKER");
+        var named = maker.post("/reports", List.of("custId", "LONG11", "quarter", "Q3FY2627", "name", "x".repeat(200)));
+        assertThat(named.statusCode()).isEqualTo(200);
+        assertThat(named.body()).contains("too long");
+        long id = maker.create("LONG12", "Long Ltd");
+        assertThat(maker.save(id, 1, "part1.0.business_main", "क".repeat(150)).body()).contains("too long");
+        assertThat(maker.save(id, 2, "part2.0.annual_report_as_on", "+12345-01-01").body()).contains("valid date");
+        maker.complete(id);
+        maker.act(id, "SUBMIT", "");
+        assertThat(new Browser("600013", "CHECKER").act(id, "RETURN", "क".repeat(200)).body()).contains("too long");
+    }
+
+    @Test
+    @DisplayName("12: simultaneous creation gives no error page, and future or impossible quarters are refused")
+    void createRaceAndOddQuarters() {
+        var makers = java.util.stream.IntStream.range(0, 4).mapToObj(i -> new Browser("70000" + i, "MAKER")).toList();
+        for (int round = 0; round < 5; round++) {
+            var form = List.of("custId", "RACE" + round, "quarter", "Q3FY2627", "name", "Race Ltd");
+            assertThat(makers.parallelStream().map(m -> m.post("/reports", form).statusCode()).toList())
+                    .containsOnly(200);
+        }
+        for (String quarter : List.of("Q3FY2699", "Q1FY3031")) {
+            assertThat(makers.getFirst().post("/reports",
+                    List.of("custId", "ODD012", "quarter", quarter, "name", "Odd Ltd")).uri().getPath())
+                    .doesNotEndWith("/edit");
+        }
+    }
+
+    private void finacle(String custId, String account, int outstanding) {
+        jdbc.update("INSERT INTO eoi_finacle_data (cust_id, record_type, borrower_name) VALUES (?, 'CUSTOMER', 'T Ltd')",
+                custId);
+        jdbc.update("INSERT INTO eoi_finacle_data (cust_id, record_type, account_no, outstanding_amount) "
+                + "VALUES (?, 'FACILITY', ?, ?)", custId, account, outstanding);
     }
 }

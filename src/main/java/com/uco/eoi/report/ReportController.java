@@ -17,6 +17,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -138,7 +139,9 @@ public class ReportController {
             Map<String, List<Row>> data = reports.data(id);
             data.putAll(posted);
             model.addAttribute("errors", errors);
-            return editPage(model, reports.report(id), part, data);
+            Report now = reports.report(id);
+            return editPage(model, new Report(id, now.borrowerId(), now.custId(), now.quarter(), now.status(),
+                    version, now.savedParts(), now.submittedBy(), now.checkedBy()), part, data);
         }
         flash.addFlashAttribute("message", "Part " + part + " saved.");
         if (next.isEmpty()) {
@@ -203,6 +206,12 @@ public class ReportController {
             case REOPEN -> "Report re-opened for correction.";
         });
         return "redirect:/reports/" + id;
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public String duplicate(HttpServletRequest request) {
+        return refused(new IllegalStateException("This report was created just now by another request. "
+                + "Open it from the dashboard."), request);
     }
 
     /** A broken rule is shown as a message on the page the officer came from. */

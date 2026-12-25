@@ -137,6 +137,21 @@ class AuthControllerTest {
     }
 
     @Test
+    @DisplayName("the token is read in the other shapes UcoRealtyStaff accepts")
+    void ssoToken_reads_urlSafeWrappedAndZippedTokens() throws Exception {
+        String plain = encrypt("emp_id=E12345&sol_id=7115");
+        String urlSafe = plain.replace('+', '-').replace('/', '_').replace("=", "");
+        String wrapped = plain.substring(0, 20) + "\r\n" + plain.substring(20);
+        var zipped = new java.io.ByteArrayOutputStream();
+        try (var gzip = new java.util.zip.GZIPOutputStream(zipped)) {
+            gzip.write(Base64.getDecoder().decode(plain));
+        }
+        for (String token : new String[] {urlSafe, wrapped, Base64.getEncoder().encodeToString(zipped.toByteArray())}) {
+            assertThat(new SsoToken().decrypt(token, KEY_TEXT)).contains("E12345");
+        }
+    }
+
+    @Test
     @DisplayName("the bank SSO link signs the officer in and opens the dashboard")
     void entry_signsTheOfficerIn() throws Exception {
         mockMvc().perform(get("/entry").param("Value", encrypt("emp_id=E12345&sol_id=7115")))

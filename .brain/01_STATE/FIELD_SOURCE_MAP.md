@@ -100,6 +100,9 @@ This file replaces the guesses in `../03_SYSTEM/Finacle_Data_Gap_Analysis.md`.
 8. ~~Should a branch see only its own borrowers?~~ Answered by the owner: no restriction for now.
 9. Track record, "Satisfactory": the RBI scan cuts the wording off after "Executions /".
 
+10. DIT Finacle table: what sign does `outstanding_amount` carry for a debit balance? We assume positive, and a negative value is a credit balance.
+11. No "as on" date in the Finacle table, but the report prints the quarter-end date.
+
 Accepted by the owner: the maker picks the final grade, with sub-point colours as a guide.
 Built: every value change is recorded with who and when.
 

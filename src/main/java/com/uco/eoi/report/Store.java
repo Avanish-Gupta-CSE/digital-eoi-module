@@ -4,6 +4,7 @@ import com.uco.eoi.report.Form.Field;
 import com.uco.eoi.report.Form.Kind;
 import com.uco.eoi.report.Form.Section;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -37,6 +38,9 @@ public class Store {
     record Change(String action, String field, String oldValue, String newValue) {
     }
 
+    /** The Finacle row a stored row came from, so a corrected row is not fetched a second time. */
+    static final String SOURCE = "fin_key";
+
     private final JdbcTemplate jdbc;
 
     public Store(JdbcTemplate jdbc) {
@@ -68,7 +72,7 @@ public class Store {
         for (int i = 1; i <= meta.getColumnCount(); i++) {
             String column = meta.getColumnLabel(i).toLowerCase();
             Field f = s.fields().stream().filter(x -> x.name().equals(column)).findFirst().orElse(null);
-            if (f == null && !column.equals("line_code")) {
+            if (f == null && !column.equals("line_code") && !column.equals(SOURCE)) {
                 continue;
             }
             String value = switch (f == null ? Form.Type.TEXT : f.type()) {
@@ -105,17 +109,21 @@ public class Store {
 
     private static String problem(Field f, String value) {
         return switch (f.type()) {
-            case MONEY, NUMBER -> amountProblem(value);
+            // a balance can be in credit; every other amount cannot be negative
+            case MONEY, NUMBER -> amountProblem(f.name().equals("outstanding_amount") && value.startsWith("-")
+                    ? value.substring(1) : value);
             case DATE -> {
                 try {
-                    LocalDate.parse(value);
-                    yield null;
+                    int year = LocalDate.parse(value).getYear();
+                    yield year >= 1900 && year <= 2099 ? null : "enter a valid date.";
                 } catch (DateTimeParseException e) {
                     yield "enter a valid date.";
                 }
             }
             case SELECT, GRADE, POINT -> f.options().containsKey(value) ? null : "choose one of the options.";
-            default -> value.length() > f.max() ? "at most " + f.max() + " characters." : null;
+            // Oracle counts bytes
+            default -> value.getBytes(StandardCharsets.UTF_8).length <= f.max() ? null
+                    : "too long (at most " + f.max() + " characters; Hindi letters and ₹ count as three).";
         };
     }
 
@@ -159,6 +167,10 @@ public class Store {
             if (changed && old != null) {
                 update(s, reportId, id, row);
             }
+            if (old != null && row.v().containsKey(SOURCE) && !row.v().get(SOURCE).equals(old.v().get(SOURCE))) {
+                jdbc.update("UPDATE " + s.table() + " SET " + SOURCE + " = ? WHERE id = ? AND report_id = ?",
+                        row.v().get(SOURCE), id, reportId);
+            }
             if (s.child() != null) {
                 save(s.child(), reportId, id, row.kids(), old == null ? List.of() : old.kids(), changes);
             }
@@ -169,8 +181,8 @@ public class Store {
             }
             jdbc.update("DELETE FROM " + s.table() + " WHERE id = ? AND report_id = ?",
                     Long.valueOf(gone.id()), reportId);
-            changes.add(new Change("REMOVED", label(s, gone), gone.v().values().stream()
-                    .filter(v -> !v.isEmpty()).reduce((a, b) -> a + "; " + b).orElse(""), ""));
+            changes.add(new Change("REMOVED", label(s, gone), s.fields().stream()
+                    .map(f -> gone.v().getOrDefault(f.name(), "")).filter(v -> !v.isEmpty()).reduce((a, b) -> a + "; " + b).orElse(""), ""));
         }
     }
 
@@ -191,6 +203,10 @@ public class Store {
         if (s.kind() == Kind.FIXED) {
             columns.add("line_code");
             values.add(row.v().get("line_code"));
+        }
+        if (row.v().containsKey(SOURCE)) {
+            columns.add(SOURCE);
+            values.add(row.v().get(SOURCE));
         }
         for (Field f : s.fields()) {
             columns.add(f.name());
@@ -228,6 +244,9 @@ public class Store {
 
     private static String columns(Section s) {
         String names = String.join(", ", s.fields().stream().map(Field::name).toList());
+        if (!s.match().isEmpty()) {
+            names = SOURCE + ", " + names;
+        }
         return s.kind() == Kind.FIXED ? "line_code, " + names : names;
     }
 

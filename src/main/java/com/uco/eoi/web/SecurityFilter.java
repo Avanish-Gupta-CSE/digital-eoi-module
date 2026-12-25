@@ -47,6 +47,8 @@ public class SecurityFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
+        // This filter reads the form first, so it must say the forms are UTF-8 (else Hindi and ₹ are garbled).
+        request.setCharacterEncoding("UTF-8");
         // The servlet path is decoded and normalised, so "/assets/../reports" cannot pass as an asset.
         String path = request.getServletPath();
         if (path.startsWith("/h2-console")) {       // laptop profile only; needs inline script and frames

@@ -354,3 +354,11 @@
 * **Decision:** (1) SSO key is used as plain text, as the bank's applications do. (2) Retired employees and postings with no readable scale get no access (supersedes "anything else is maker"). (3) Today's posting overrides SOL and scale; executives check. (4) A stand-in officer exists only where there is no HRMS. (5) Sign-in, refusal, sign-out and Excel download are written to `eoi_audit`. (6) Wrong OTPs lock the employee number as well as the address. (7) `Cross-Origin-Embedder-Policy` header added. (8) Security headers, form token and sign-in check merged into one filter.
 * **Not taken:** branch / zone wise access (Realty has it by zone). Owner, 2026-12-25: reports are filled at branches; no restriction for now.
 * **Status:** In Force.
+
+---
+
+### Decision 030: Rules added after the code review
+* **Date:** 2026-12-25
+* **Context:** A full review found reports could be approved empty, carried balances looked current, and Finacle values could block or duplicate.
+* **Decision:** (1) Submit needs the borrower name, all six Part VI grades, a balance outstanding for every facility, and type plus details for every security. (2) The balance outstanding is not carried to the next quarter. (3) Only the balance outstanding may be negative (credit balance). (4) Nobody who entered or changed a report as maker may check it. (5) No report for a quarter that has not begun. (6) `fin_key` keeps which Finacle row a row came from, so a corrected row is not added again.
+* **Status:** In Force. (1) and (2) are ours, not stated by the bank.

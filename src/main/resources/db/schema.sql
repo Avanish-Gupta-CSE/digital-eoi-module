@@ -33,7 +33,8 @@ CREATE TABLE eoi_part1_director (
     report_id   NUMERIC(18,0) NOT NULL REFERENCES eoi_report (id),
     person_name VARCHAR(150),
     designation VARCHAR(80),
-    net_worth   NUMERIC(18,2)
+    net_worth   NUMERIC(18,2),
+    fin_key VARCHAR(600)
 );
 CREATE INDEX ix_part1_director ON eoi_part1_director (report_id);
 CREATE TABLE eoi_part1_allied (
@@ -72,7 +73,8 @@ CREATE TABLE eoi_part3_facility (
     sanctioned_amount  NUMERIC(18,2),
     outstanding_amount NUMERIC(18,2),
     repayment_terms    VARCHAR(500),
-    defaults_info      VARCHAR(500)
+    defaults_info      VARCHAR(500),
+    fin_key VARCHAR(600)
 );
 CREATE INDEX ix_part3_facility ON eoi_part3_facility (report_id);
 CREATE TABLE eoi_part3_security (
@@ -80,7 +82,8 @@ CREATE TABLE eoi_part3_security (
     report_id     NUMERIC(18,0) NOT NULL REFERENCES eoi_report (id),
     facility_id   NUMERIC(18,0) NOT NULL REFERENCES eoi_part3_facility (id),
     security_type VARCHAR(20),
-    description   VARCHAR(500)
+    description   VARCHAR(500),
+    fin_key VARCHAR(600)
 );
 CREATE INDEX ix_part3_security ON eoi_part3_security (report_id);
 CREATE INDEX ix_part3_security_fac ON eoi_part3_security (facility_id);

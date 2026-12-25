@@ -5,6 +5,7 @@
 --   record_type FACILITY (per account) : account_no, facility_type .. repayment_terms
 --   record_type SECURITY (per security) : account_no, security_type (PRIMARY, COLLATERAL,
 --                                         GUARANTEE, CASH_FLOW), description
+-- outstanding_amount: a debit balance is positive; a negative value means the account is in credit.
 CREATE TABLE eoi_finacle_data (
     cust_id            VARCHAR(20) NOT NULL,
     record_type        VARCHAR(10) NOT NULL,

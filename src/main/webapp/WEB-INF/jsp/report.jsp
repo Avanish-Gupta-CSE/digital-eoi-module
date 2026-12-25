@@ -20,12 +20,14 @@
         <form method="post" class="card panel d-print-none">
             <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
             <input type="hidden" name="version" value="<c:out value='${report.version}'/>">
+            <%-- Enter in a text box presses the first button of a form: this one, which does nothing. --%>
+            <button type="submit" disabled hidden></button>
             <c:choose>
                 <c:when test="${maker}">
-                    <c:if test="${ungraded > 0}"><p class="alert alert-warning">Part VI: <c:out value="${ungraded}"/> item(s) have no grade yet.</p></c:if>
+                    <c:if test="${ungraded > 0}"><p class="alert alert-warning">Part VI: <c:out value="${ungraded}"/> item(s) have no grade yet. All six are required to submit.</p></c:if>
                     <div class="d-flex justify-content-between align-items-center gap-3">
                         <span>Verify the report below, then submit it for approval.</span>
-                        <button class="btn btn-primary" formaction="${base}/action/SUBMIT" data-confirm="Submit this report for approval? It cannot be edited unless it is returned." <c:out value="${fn:length(report.savedParts) < 6 ? 'disabled' : ''}"/>>Submit for Approval</button>
+                        <button class="btn btn-primary" formaction="${base}/action/SUBMIT" data-confirm="Submit this report for approval? It cannot be edited unless it is returned." <c:out value="${fn:length(report.savedParts) < 6 || ungraded > 0 ? 'disabled' : ''}"/>>Submit for Approval</button>
                     </div>
                     <c:if test="${fn:length(report.savedParts) < 6}"><small class="text-secondary">Save all six Parts to enable submission.</small></c:if>
                 </c:when>

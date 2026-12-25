@@ -9,7 +9,8 @@ Checker: approve, return with a reason, re-open with a reason. Every value chang
 Report in the Annex II layout on screen, printed to PDF, and as `.xlsx`.
 
 ## Verified 2026-12-25
-- `mvn test` 27 passing on Java 25; the 6 end-to-end tests also pass against Oracle (Docker `oracle-free`, 23ai line, **not 19c**).
+- Full code and functionality review done; its 12 bugs are fixed (Decision 030), each with a test.
+- `mvn test` 38 passing on Java 25; the 17 application tests also pass against Oracle (Docker `oracle-free`, 23ai line, **not 19c**).
 - Browser run of the whole flow on H2 and Oracle, no script or HTTP errors; the whole flow also on external Tomcat 11.0.30 with Oracle; `dev-start.sh --reset` passes; guardrails pass.
 - Not verified: Oracle 19c, real HRMS / SSO, a real Finacle table. Deploy steps: `../03_SYSTEM/Deploy_UAT.md`.
 

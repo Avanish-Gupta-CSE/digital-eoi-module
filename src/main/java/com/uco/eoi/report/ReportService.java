@@ -135,7 +135,8 @@ public class ReportService {
 
     /** The last day of a quarter written like Q3FY2627 (April to March year). */
     public static LocalDate quarterEnd(String quarter) {
-        if (!QUARTER.matcher(quarter).matches()) {
+        if (!QUARTER.matcher(quarter).matches()
+                || Integer.parseInt(quarter.substring(6)) != (Integer.parseInt(quarter.substring(4, 6)) + 1) % 100) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         int q = quarter.charAt(1) - '0';
@@ -155,7 +156,9 @@ public class ReportService {
         if (!CUST_ID.matcher(id).matches()) {
             throw new IllegalStateException("Enter the Customer ID: 3 to 20 letters or digits.");
         }
-        quarterEnd(quarter);
+        if (quarterEnd(quarter).isAfter(quarterEnd(quarterOf(LocalDate.now())))) {
+            throw new IllegalStateException("A report cannot be created for a quarter that has not begun.");
+        }
         List<Long> borrower = jdbc.queryForList("SELECT id FROM eoi_borrower WHERE cust_id = ?", Long.class, id);
         boolean inFinacle = !jdbc.queryForList(
                 "SELECT cust_id FROM eoi_finacle_data WHERE cust_id = ?", String.class, id).isEmpty();
@@ -183,6 +186,10 @@ public class ReportService {
         if (!name.isBlank() && !inFinacle && store.rows(Form.SECTIONS.getFirst(), reportId).isEmpty()) {
             Row row = Row.blank();
             row.v().put("borrower_name", name.strip());
+            List<String> errors = store.check(Form.SECTIONS.getFirst(), List.of(row));
+            if (!errors.isEmpty()) {
+                throw new IllegalStateException(errors.getFirst());
+            }
             write(Form.SECTIONS.getFirst(), reportId, List.of(row), staff);
         }
         fillFromFinacle(reportId, id, staff);
@@ -195,7 +202,10 @@ public class ReportService {
                 continue;   // experience is of the period: graded afresh every quarter
             }
             List<Row> copy = store.rows(s, from).stream().map(ReportService::unsaved).toList();
-            copy.forEach(r -> r.v().remove("changes_shareholding"));
+            copy.forEach(r -> {
+                r.v().remove("changes_shareholding");
+                r.v().remove("outstanding_amount");   // as on a date: from Finacle or the maker, afresh
+            });
             store.save(s, to, null, copy, List.of(), new ArrayList<>());
         }
     }
@@ -215,6 +225,7 @@ public class ReportService {
         List<Section> sections = Form.SECTIONS.stream().filter(s -> s.part() == part).toList();
         List<String> errors = new ArrayList<>();
         sections.forEach(s -> errors.addAll(store.check(s, posted.getOrDefault(s.key(), List.of()))));
+        requireSecurities(posted.getOrDefault("facilities", List.of()), errors);
         if (sections.isEmpty() || !errors.isEmpty()) {
             return errors;
         }
@@ -246,7 +257,8 @@ public class ReportService {
             if (s.child() != null) {
                 rows.stream().filter(r -> !r.v().getOrDefault("account_no", "").isEmpty())
                         .forEach(r -> merge(s.child(), r.kids(),
-                                store.finacle(s.child(), custId, r.v().get("account_no"))));
+                                store.finacle(s.child(), custId,
+                                        r.v().getOrDefault(Store.SOURCE, r.v().get("account_no")))));
             }
             List<String> errors = store.check(s, rows);
             if (!errors.isEmpty()) {
@@ -259,10 +271,19 @@ public class ReportService {
     /** Lays Finacle rows over ours: same key updates only Finacle's non-empty values, else adds. */
     private static void merge(Section s, List<Row> ours, List<Row> finacle) {
         for (Row incoming : finacle) {
+            String source = String.join("|", s.match().stream().map(k -> incoming.v().getOrDefault(k, "")).toList());
+            if (!s.match().isEmpty()) {
+                incoming.v().put(Store.SOURCE, source);
+            }
+            // first the row that came from this Finacle row (the maker may have corrected it), else the same values
             ours.stream()
-                    .filter(row -> s.match().stream().allMatch(key -> row.v().getOrDefault(key, "")
-                            .equalsIgnoreCase(incoming.v().getOrDefault(key, ""))))
+                    .filter(row -> !s.match().isEmpty() && source.equalsIgnoreCase(row.v().get(Store.SOURCE)))
                     .findFirst()
+                    .or(() -> ours.stream()
+                            .filter(row -> row.v().getOrDefault(Store.SOURCE, "").isEmpty())
+                            .filter(row -> s.match().stream().allMatch(key -> row.v().getOrDefault(key, "")
+                                    .equalsIgnoreCase(incoming.v().getOrDefault(key, ""))))
+                            .findFirst())
                     .ifPresentOrElse(row -> incoming.v().forEach((k, v) -> {
                         if (!v.isEmpty()) {
                             row.v().put(k, v);
@@ -290,13 +311,20 @@ public class ReportService {
         require(staff, action.role);
         Report report = report(reportId);
         String reason = remarks == null ? "" : remarks.strip();
-        if (action.needsReason && (reason.length() < 10 || reason.length() > 500)) {
+        if (action.needsReason && reason.length() < 10) {
             throw new IllegalStateException("Remarks of 10 to 500 characters are required.");
         }
         if (action == Action.SUBMIT && report.savedParts().length() < Form.PARTS.size()) {
             throw new IllegalStateException("All six Parts must be saved before the report is submitted.");
         }
-        if (action.role.equals(StaffPrincipal.CHECKER) && staff.empNo().equals(report.submittedBy())) {
+        if (reason.getBytes(StandardCharsets.UTF_8).length > 500) {
+            throw new IllegalStateException("The remarks are too long (Hindi letters and ₹ count as three).");
+        }
+        if (action == Action.SUBMIT) {
+            requireComplete(reportId);
+        }
+        if (action.role.equals(StaffPrincipal.CHECKER) && (staff.empNo().equals(report.submittedBy())
+                || prepared(reportId, staff.empNo()))) {
             throw new IllegalStateException("You prepared this report. Maker and Checker must be different officers.");
         }
         String sql = action == Action.SUBMIT
@@ -308,6 +336,43 @@ public class ReportService {
             throw new IllegalStateException(STALE);
         }
         audit(reportId, action.name(), staff, NONE, reason);
+    }
+
+    /** What a report must hold before it goes to the checker. */
+    private void requireComplete(long reportId) {
+        Map<String, List<Row>> data = data(reportId);
+        boolean named = data.get("part1").stream().anyMatch(r -> !r.v().getOrDefault("borrower_name", "").isEmpty());
+        boolean graded = data.get("part6").stream().anyMatch(r -> Form.SECTIONS.getLast().fields().stream()
+                .filter(f -> f.type() == Form.Type.GRADE).allMatch(f -> !r.v().getOrDefault(f.name(), "").isEmpty()));
+        if (!named || !graded) {
+            throw new IllegalStateException("The borrower's name and all six Part VI grades are required.");
+        }
+        for (Row facility : data.get("facilities")) {
+            if (facility.v().getOrDefault("outstanding_amount", "").isEmpty()) {
+                throw new IllegalStateException("Enter the balance outstanding (0 if nil) of account "
+                        + facility.v().getOrDefault("account_no", "") + " in Part III, or remove the facility.");
+            }
+        }
+        List<String> errors = new ArrayList<>();
+        requireSecurities(data.get("facilities"), errors);
+        if (!errors.isEmpty()) {
+            throw new IllegalStateException(errors.getFirst());
+        }
+    }
+
+    /** A security without its type or its details would be missing from the printed report. */
+    private static void requireSecurities(List<Row> facilities, List<String> errors) {
+        boolean half = facilities.stream().flatMap(f -> f.kids().stream()).anyMatch(s ->
+                s.v().getOrDefault("security_type", "").isEmpty() != s.v().getOrDefault("description", "").isEmpty());
+        if (half) {
+            errors.add("Security offered: choose the type and enter the details of each security.");
+        }
+    }
+
+    /** Whether this officer entered or changed anything in the report as a maker. */
+    private boolean prepared(long reportId, String empNo) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM eoi_audit WHERE report_id = ? AND actor_id = ? "
+                + "AND actor_role = 'MAKER' AND action <> 'DOWNLOAD'", Integer.class, reportId, empNo) > 0;
     }
 
     public void downloaded(long reportId, StaffPrincipal staff) {

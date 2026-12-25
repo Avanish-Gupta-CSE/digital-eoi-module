@@ -1,10 +1,13 @@
 package com.uco.eoi.auth;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -23,8 +26,9 @@ public class SsoToken {
 
     /** @throws IllegalArgumentException when the key or the token is wrong or was changed on the way */
     public String decrypt(String token, String key) {
-        // a "+" in a URL arrives as a space when the portal has not encoded it
-        byte[] raw = Base64.getDecoder().decode(token.strip().replace(' ', '+'));
+        // As forgiving as UcoRealtyStaff: "+" arriving as a space, URL-safe letters, line breaks, gzip
+        String base64 = token.strip().replace(' ', '+').replace('-', '+').replace('_', '/').replaceAll("\\s", "");
+        byte[] raw = unzipped(Base64.getDecoder().decode(base64));
         if (raw.length <= 12) {
             throw new IllegalArgumentException("The SSO token is too short.");
         }
@@ -35,6 +39,17 @@ public class SsoToken {
             return new String(cipher.doFinal(raw, 12, raw.length - 12), StandardCharsets.UTF_8);
         } catch (GeneralSecurityException e) {
             throw new IllegalArgumentException("The SSO token could not be read.", e);
+        }
+    }
+
+    private static byte[] unzipped(byte[] bytes) {
+        if (bytes.length < 2 || bytes[0] != 0x1f || bytes[1] != (byte) 0x8b) {
+            return bytes;
+        }
+        try (var gzip = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
+            return gzip.readNBytes(4096);   // a token is small; do not inflate more
+        } catch (IOException e) {
+            return bytes;                   // only looked like gzip
         }
     }
 
