@@ -97,7 +97,7 @@ public class Store {
                 row.v().put(f.name(), value);
                 String problem = value.isEmpty() ? null : problem(f, value);
                 if (problem != null) {
-                    errors.add(s.title() + ", " + f.label() + ": " + problem);
+                    errors.add(s.title() + ", " + f.fullLabel() + ": " + problem);
                 }
             }
             if (s.child() != null) {
@@ -161,7 +161,7 @@ public class Store {
                 if (!before.equals(after)) {
                     changed = true;
                     changes.add(new Change(old == null ? "ADDED" : "CHANGED",
-                            label(s, row) + ": " + f.label(), before, after));
+                            label(s, row) + ": " + f.fullLabel(), before, after));
                 }
             }
             if (changed && old != null) {

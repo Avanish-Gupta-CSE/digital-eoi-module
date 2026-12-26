@@ -11,7 +11,7 @@ Report in the Annex II layout on screen, printed to PDF, and as `.xlsx`.
 ## Verified 2026-12-25
 - Full code and functionality review done; its 12 bugs are fixed (Decision 030), each with a test.
 - The review's smaller points are also done (Decision 031).
-- `mvn test` 43 passing on Java 25; the 21 application tests also pass against Oracle (Docker `oracle-free`, 23ai line, **not 19c**).
+- `mvn test` 44 passing on Java 25; the 21 application tests also pass against Oracle (Docker `oracle-free`, 23ai line, **not 19c**).
 - Browser run of the whole flow on H2 and Oracle, no script or HTTP errors; the whole flow also on external Tomcat 11.0.30 with Oracle; `dev-start.sh --reset` passes; guardrails pass.
 - Not verified: Oracle 19c, real HRMS / SSO, a real Finacle table. Deploy steps: `../03_SYSTEM/Deploy_UAT.md`.
 

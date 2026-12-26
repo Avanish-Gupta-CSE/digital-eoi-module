@@ -511,6 +511,16 @@ class ApplicationTest {
         assertThat(maker.act(id, "CANCEL", "Wrong customer id").body()).contains("modified or locked");
     }
 
+    @Test
+    @DisplayName("the audit trail says which Part VI item was graded")
+    void auditNamesTheGradedItem() {
+        Browser maker = new Browser("600026", "MAKER");
+        long id = maker.create("AUD026", "Grades Ltd");
+        maker.save(id, 6, "part6.0.g_funded", "GOOD", "part6.0.cg_period", "GOOD");
+        assertThat(maker.history(id)).contains("I. Conduct of funded facilities: Grade for the report",
+                "II. Conduct of contingent facilities: Average period of adjustment");
+    }
+
     private void finacle(String custId, String account, int outstanding) {
         jdbc.update("INSERT INTO eoi_finacle_data (cust_id, record_type, borrower_name) VALUES (?, 'CUSTOMER', 'T Ltd')",
                 custId);

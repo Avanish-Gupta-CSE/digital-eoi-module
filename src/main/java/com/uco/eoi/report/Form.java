@@ -41,6 +41,10 @@ public final class Form {
     /** options: allowed values of a SELECT, suggestions of a TEXT, band texts of a POINT. */
     public record Field(String name, String label, Src src, Type type, int max, String group,
             Map<String, String> options) {
+        /** The label with its group, for where it stands alone (Part VI repeats labels in each group). */
+        String fullLabel() {
+            return group.isEmpty() ? label : group + ": " + label;
+        }
     }
 
     /**

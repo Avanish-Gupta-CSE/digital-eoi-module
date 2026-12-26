@@ -771,3 +771,6 @@ Owner clarified: Finacle data must be fetched from the Finacle DB; there is no A
 ## 2026-12-25 — Smaller review points
 - Not Started borrowers on the dashboard, cancel a draft, Excel identity line, search with tile filter, Finacle values marked in the audit trail, no default test OTP.
 - Verified: 43 tests (H2), 21 application tests on Oracle 23ai, filter/create/cancel in a browser.
+
+## 2026-12-26 — Audit labels
+- Part VI audit entries now name the item (and validation messages too). 44 tests pass on H2.
