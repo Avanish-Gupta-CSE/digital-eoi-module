@@ -2,6 +2,72 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-01 — BRD and RBI circular re-read, open points written
+
+Re-read `BRD.pdf` (two letters of 21.08.2026 and 19.11.2026 plus Annex II) and `RBI_Circular.pdf` (paras 121, 127-129, 146, Annexes I-III). Wrote `01_STATE/OPEN_POINTS.md`: what the documents say, what we understand we must build, 29 questions grouped by who answers (business owner, DIT/Finacle/Treasury/Security) with priority and the default we assume. New findings: para 146 is a second trigger for Annex II; Annex III is half-yearly and outside Finacle; the RBI Part VI form and its grading table are numbered differently (where is derivatives conduct rated); the rubric scan is cut off at "Tract Record". No code changed. Proceeding is on hold until the blocker questions are answered.
+
+## 2026-11-28 — Nobody-signed-in fail-open closed
+
+`WorkflowController`: submit, approve, return, re-open and sync-finacle now refuse ("Sign in before you act on a report.") when the session holds no officer; the spoofable `actorId` request parameter is gone (nothing posted it). Production was already protected by the login redirect; the gap was the h2 profile (`auth-required=false`) and any misconfiguration. Test added for all five actions. 63 tests, guardrails ok. Effect: on h2 a developer must use dev login to run workflow actions.
+
+## 2026-11-28 — Re-open of an approved report built
+
+PR #34 and #35 CI both green. Built `POST /reports/{id}/reopen`: checker role check in the controller; service `reopen` refuses a reason outside 10-500 characters and the officer who prepared the report, then runs `UPDATE ... WHERE status = 'APPROVED'` (to RETURNED) and writes audit action `REOPEN` in one transaction. Form on the report page carries `_csrf`, shown only to a signed-in checker on an APPROVED report. Tests: service happy path and four refusals, controller maker refusal; `GuardrailsTest` workflow list updated. 62 tests, guardrails ok. Defaults chosen: preparer may not re-open (same as approve); owner to confirm. Fail-open when nobody is signed in left as is (separate task).
+
+## 2026-11-28 — Dry run of the agent team with the new rules
+
+**Run:** `opencode run --auto --agent manager` in a scratch copy (remote removed), task: checker-only re-open of an APPROVED report. Manager used deepseek-v4.1-flash-free; the run ended with "Free usage limit reached" after the final report.
+
+**Result (verified independently in the scratch copy):** `check-guardrails.sh` ok, 64 tests green. The team got the role check (`notChecker`), the status guard inside the UPDATE, the audit row in the same transaction, the `_csrf` field, and tests for happy path, short reason and wrong status. It asked the owner whether the preparer may re-open (not guessed) and flagged the fail-open when nobody is signed in.
+
+**Misses against the new rules:** no `SECURITY` block in the final report; a builder refactored the working return-form JS in `workflow.js` (out of scope); no explicit "wrong owner: n/a" statement. Fixed by: manager.md reporting rule, guardrail "Scope of a change", LESSONS 14-15, pattern note on the same-officer question.
+
+**Open:** the free model quota ran out mid-run; the team needs a paid/plan model path for real work. Same-officer re-open and the nobody-signed-in fail-open are owner decisions (the latter is already in NEXT_STEPS gap 4 area).
+
+## 2026-11-28 — Agent-team quality rules (PR on top of #34)
+
+**Request:** make cheaper models in the OpenCode team perform closer to a reviewed standard.
+
+**Done:** `.opencode/guardrails/security-and-integrity.md`, `.opencode/patterns/*` (5 patterns), `.opencode/LESSONS.md` (13 defects from the first build); `scripts/check-guardrails.sh` extended (unescaped output, form without `_csrf`, scriptlets, concatenated SQL, hard-coded credentials, inline script without `src`); new `GuardrailsTest` (write URL not covered by `ReportLockConfig`, DELETE not tied to its parent); prompts of `tl`, `sse`, `sse-b`, `sse2`, `se`, `ase`, `po`, `manager` updated; `TEAM.md` section 11; pointers in `AGENTS.md`/`GEMINI.md`/`CLAUDE.md`; `opencode.json` loads the new guardrail.
+
+**Verified:** on a scratch copy each original defect (unescaped `${}`, form without token, scriptlet, SQL concatenation, hard-coded password, uncovered POST URL, loose DELETE) made the gate fail; on the real tree the gates pass and `mvn -o clean test` is green. **Not verified:** a real run of the opencode team with the new prompts (`opencode debug agents` / a dry-run task) — do that next.
+
+## 2026-11-28 — UCO Bank look and feel (logo, header, footer) and visual fixes
+
+**Request:** start the app, review the look and feel, fix issues, add the UCO Bank logo like uco-realty-v3.
+
+**Done**
+- Copied `uco_bank_logo.png` and `favicon.png` from `UcoRealtyStaff` into `src/main/resources/static/assets/images/`.
+- `fragments/nav.jspf` rebuilt as the UcoRealtyStaff shell: white header with the logo, module title, user pills (name, EMP ID, SOL ID, role) and a red Sign out button; blue gradient nav bar with a saffron active underline. `fragments/foot.jspf` now has the UCO Bank copyright and "Developed by UCO Bank – DIT" lines (no scriptlet). Favicon added in `head.jspf`.
+- CSS: new header/nav/footer styles, sticky-bottom footer (body is a flex column), amounts no longer wrap in `td.text-end`, no underline on button-links, phone layout for the header.
+- Login page hides the nav bar and the user pills when nobody is signed in (`hideStaff` flag set in `login.jsp`).
+- CSS link now carries `?v=20261128c`; **bump it whenever the CSS changes**, otherwise browsers keep the old design.
+
+**Traps found**
+- A change to a `.jspf` (static include) is not seen by a running server: restart the app. `spring-boot:run` also needs `mvn -q compile` first for CSS/images.
+
+**Verified:** screenshots of dashboard, report, edit, login at desktop width and dashboard at phone width; `mvn -o clean test` and `check-guardrails.sh` green. Changes uncommitted.
+
+## 2026-11-28 — Security and workflow gap review against UcoRealtyStaff, and fixes
+
+**Request:** analyse how the app is built against `uco-realty-v3/UcoRealtyStaff` and fix the gaps (the first build was done by weaker models).
+
+**Gaps found (in the code, not the docs) and fixed**
+- **Stored/reflected XSS:** about 60 user-sourced `${}` outputs in JSPs (director names, bank names, derivative reasons, borrower name, `?quarter=`, `param.error`, login error) were unescaped. Now `<c:out>`.
+- **No CSRF protection** on any of the 23 POST forms. Added `web/CsrfFilter` (session token, hidden `_csrf` field in every form, stale form goes to `/login?error=expired`). No Spring Security, per Decision 019.
+- **No security headers or CSP were ever sent**, so the bank CSP rule was not enforced. Added `web/SecurityHeadersFilter` (same header set as UcoRealtyStaff; `/h2-console` skipped).
+- **Maker-checker was bypassable:** any signed-in officer could approve or return; approve, return and submit worked from any status (approve a DRAFT, re-approve, submit an APPROVED report); submitted and approved reports could still be edited. Now `WorkflowController` allows approve/return for CHECKER only, `WorkflowService` UPDATEs carry status guards, and `ReportLockInterceptor` + `ReportLockConfig` freeze the edit and child endpoints unless status is DRAFT, DUE, OVERDUE or RETURNED.
+- **Child-row IDOR:** delete endpoints deleted by row id only, so a row of report B could be deleted through report A's URL. Deletes now also match `report_id` / `borrower_id`.
+- **Login:** session id is changed at sign-in (fixation), OTP compare is constant-time, 5 wrong tries lock the address for 15 minutes (`auth/LoginThrottle`).
+- **Config:** committed default DB password removed (`scripts/dev-start.sh` now passes it); session timeout 30m, HttpOnly, SameSite=Lax, `SESSION_COOKIE_SECURE`; no stack traces or messages in error responses.
+- **CSV export:** formula-injection guard (cells starting with = + - @ get a leading apostrophe), 404 for a missing report; the edit POST on a missing report no longer throws a NullPointerException.
+
+**Verified**
+- `mvn -o clean test`: **57 pass** (12 new: `SecurityFiltersTest` 5, `LoginThrottleTest` 2, `ReportLockTest` 5). `sh scripts/check-guardrails.sh`: ok.
+- Live on the h2 profile (port 18089): CSP, X-Frame-Options and no-store are sent; POST without token goes to `/login?error=expired`; with token it works; edit and child delete after submit go to `?error=locked`; re-approve is refused with a message; a `<script>` in a director name renders escaped; a missing CSV gives 404.
+
+**Not done / left for the owner:** see NEXT_STEPS, "Review gaps still open". Changes are uncommitted in the working tree.
+
 ## 2026-11-28 — Oracle UAT Docker, Parts III–VI child forms, and SSO/HRMS Auth (PRs #27, #28, #29)
 
 **Done**
@@ -577,3 +643,134 @@ PDF input and shell is restricted, so the check could not be completed here.
 
 ## Earlier — Project initialised
 - `.brain/` created with `01_Business_Requirement/BRD.pdf`.
+
+## 2026-12-01 — Source PDFs published for cloud agents
+- `BRD.pdf` and `RBI_Circular.pdf` are tracked and pushed on `chore/agent-rules-n7wovq`
+  (commits cd7bd00, e203e7c). Cloud agents read `.brain/` from the clone, so they can open both.
+- Removed the stale `.gitignore` rule that excluded `.brain/01_Business_Requirement/*.pdf`
+  (it contradicted the tracked files and would block future source PDFs).
+- No application code changed.
+
+## 2026-12-01 — Owner's understanding and first question logged
+**What the owner said**
+- Finacle data is in a database. Open point: on **which basis** is it fetched (account number or something else)? The Chief Manager will consult the FCC department.
+- It is a new system built from scratch. Gut feeling: the build is easy; clearing the open points with the team takes the time.
+- Current understanding: gather the details from Finacle (DB), then the Maker fills in the rest.
+
+**Logged**
+- `OPEN_POINTS.md`: section 0 (owner status) and new blocker **Q23a** (lookup key).
+- `Decisions.md`: Decision 022 (status Proposed).
+- `CURRENT_STATE.md`, `NEXT_STEPS.md`: updated.
+
+**Found in the code (not changed):** `eoi_borrower` (`db/schema.sql`) has no Finacle key column; `FinacleDataSource.syncReport(long reportId)` takes only our own id. No code written this session.
+
+**Also this day:** commit "drop gitignore rule that excluded the source PDFs" is local only; push returned 403 (Claude GitHub App lost access to the repo).
+
+## 2026-12-01 (later) — Correction: Finacle is a direct DB read
+Owner clarified: Finacle data must be fetched from the Finacle DB; there is no API and no Integrator. Updated OPEN_POINTS (Q23 narrowed to DB access details), Decision 022 (+ note on Decision 005), STANDING_DECISIONS, NEXT_STEPS, CURRENT_STATE. No code changed.
+
+## 2026-12-07 — Questions for FCC saved; scope narrowed
+- Owner: send the bank only Annex II questions; dashboard only, no alerts ("until someone asks for it"); keep the questions in `.brain/`.
+- Added `01_STATE/QUESTIONS_FOR_FCC.md`: the 8 major questions (M1-M8) to start real development, 3 DIT items (D1-D3), what the app does today for each, the full 22-question mail, and the map to OPEN_POINTS numbers.
+- Decision 023 added; OPEN_POINTS, NEXT_STEPS, CURRENT_STATE updated. No code changed.
+
+## 2026-12-23 — Reply to the FCC follow-up letter
+- FCC's follow-up (23.12.2026) asks DIT for status and to start development with FCC. Owner asked for a mail with our doubts: which Annex II fields are auto-populated and which the maker fills.
+- Owner rules: ask, do not state our Finacle assumptions; drop output, calendar/dashboard, correction, roles, nodal officer, sample report from the mail; roles decided (Scale 3 and below maker, Scale 4 and above checker); send the table as Excel, not in the body.
+- Added `01_STATE/MAIL_TO_FCC_2026-12-23.md` and `01_STATE/Annex_II_Field_Classification.xlsx` (42 Annex II items by Part, a dropdown per row: Auto-populated from a system / Filled by maker / Other source; plus a Clarifications sheet). Checked: opens, dropdowns present, prints on landscape pages.
+- Decision 024; `Finacle_Data_Gap_Analysis.md` marked unconfirmed; OPEN_POINTS, NEXT_STEPS, CURRENT_STATE, QUESTIONS_FOR_FCC updated. No code changed.
+
+## 2026-12-24 — Pressure to freeze requirements; briefing written
+- Owner was told (DIT AGM, by chat) to discuss with FCC and freeze the requirement by the next day; the follow-up from FCC is pending with DIT.
+- Added `BRIEFING_ONE_PAGE.md` (what to do, gaps and their level, questions, what we know, a factual answer on delay).
+- Mail to FCC v2: added a request for a short meeting or call to freeze requirements. PR #36 CI: build and test, guardrails both green.
+- No code changed.
+
+## 2026-12-24 (later) — Mail to FCC simplified (v3)
+- Mail now asks only: Annex II field split (table in the body and in the Excel), a scope confirmation, and one plain question on what to use to fetch a borrower from Finacle.
+- Removed from the mail: Part VI rating questions (maker picks from a dropdown), Parts IV/V questions, alerts, meeting request, "answers first" priority line.
+- Excel clarification sheet reduced to the one question. Open consequence: Part VI auto-suggested grading may become optional (code unchanged).
+
+## 2026-12-24 (later still) — Mail to FCC v4
+- Part VI question restored with examples and a dropdown option (keep Annex II's Good / Satisfactory / Below Par as a maker dropdown?); Parts IV/V applicability question restored; basis-of-fetching question kept plain. Alerts, meeting request and priority line stay out.
+- Excel clarification sheet now carries questions 2-4 (fit to one page wide). No code changed.
+
+## 2026-12-24 (final) — Mail to FCC v5
+- Questions 3 and 4 shortened: Part VI = dropdown with the Annex II values or another way; Parts IV and V = filled by the maker or not. Question 2 (basis of fetching) unchanged. Excel clarification sheet updated to match. No code changed.
+
+## 2026-12-24 (final, v6) — Mail to FCC carries every open question in the body
+- No Excel is sent. The mail now has nine headed sections: field table, Finacle fetch and borrower selection, Part VI, Parts IV/V, sending the report, calendar / dashboard / access, corrections and records, other report points, planning.
+- Still out by owner decision: roles (decided), alerts, meeting request, Annex I/III, para 146, consent. The Excel file is kept in the folder but is not sent. No code changed.
+
+## 2026-12-24 (v7) — Mail to FCC: section 5 cut down
+- Section 5 is one question (who receives the generated Annex II, and in what file format). Means of sending, covering letter, send-or-generate and receive-and-store questions removed: the module only generates the report. No code changed.
+
+## 2026-12-24 (v8) — Mail to FCC: 7(a) now says "approved" (the module only generates the report). No code changed.
+
+## 2026-12-24 (v9) — Mail to FCC: go-live date question removed from section 9. No code changed.
+
+## 2026-12-24 (v10) — Mail to FCC: the field table is now a plain list (A / M / O codes) so it pastes cleanly into a mail. No code changed.
+
+## 2026-12-24 (v11) — Mail to FCC: table restored, plus `MAIL_TO_FCC.html`
+- A table pasted from chat loses its columns in a mail client. `01_STATE/MAIL_TO_FCC.html` holds the whole mail with a real table (borders, 42 item rows, tick columns); open it in a browser, select all, copy, paste into the mail body. Same text as `MAIL_TO_FCC_2026-12-23.md`. No code changed.
+
+## 2026-12-24 — FCC point of contact answered the field split
+- The owner discussed the fields with the FCC department's point of contact. Each field is one of: fetched from Finacle, entered manually, or fetched from Finacle if present with manual entry as fallback.
+- Added `01_STATE/FIELD_SOURCE_MAP.md` (42 fields, codes F / M / FM). The owner is dictating the answers Part by Part; nothing is recorded as confirmed yet.
+- No code changed.
+
+## 2026-12-24 — Field source map: Part I recorded
+- F: name and address, constitution, names of directors / partners (multi-valued). M: main and allied activity, other financing banks, net worth of directors (one per director), group affiliation, associate concerns, shareholding / management changes.
+- Open: what happens when directors are not found in Finacle (owner's sentence was cut off). No code changed.
+
+## 2026-12-24 — Field source map: Part II recorded
+- Field 3 confirmed FM. Part II: IRAC (11), internal rating with narration (12), external rating (13) are F; latest annual report date (14) is M. No code changed.
+
+## 2026-12-24 — Field source map complete
+- Part III and Parts IV-VI recorded; all 42 fields now have a code. Decision 025 added; gap analysis marked superseded. No code changed.
+
+## 2026-12-24 — Security offered: one of four types
+- Owner: in "Security offered" it is one of the four (primary, collateral, personal / corporate guarantee, control over cash flow). Open: one entry per facility, or several. Today `eoi_facility_security` has free-text `security_description` rows per facility and no type. No code changed.
+
+## 2026-12-24 — Security: assume several per facility (to be confirmed)
+- Owner will ask FCC; until then a facility can have several securities, each with one of the four types. Open questions listed at the end of `FIELD_SOURCE_MAP.md`. No code changed.
+
+## 2026-12-24 — Answers on editing, Part VI and the lookup key
+- Finacle values editable; lookup by Customer ID (for now); several securities per facility (for now); Part VI is dropdowns per sub-parameter with Other + text box and colour labels.
+- Added `03_SYSTEM/PartVI_Dropdowns.md` and Decision 026. No code changed.
+
+## 2026-12-24 — Design proposal
+- Ran the app (tests 63/63 with -Djava.version=21) and reviewed the screens. Added `03_SYSTEM/design/` (mockup, ER, plan). Recorded open questions. Found: approved reports change when borrower data is edited later. No application code changed.
+
+## 2026-12-25 — Application rebuilt (Decision 028)
+- Owner: use Java 25, a table per Part at least, rethink from scratch, polished UI with minimal code.
+- Replaced the report, borrower and view layers and the schema; kept SSO, HRMS, CSRF and header filters.
+- Verified: 27 tests on Java 25, end-to-end tests also on Oracle (23ai line), browser run, WAR, dev-start, guardrails.
+- Guardrail script: now checks `.tag` files; GET forms need no token; `Store.java` may build SQL from `Form` names.
+- Removed the stale docs RESUME_HERE, Change_Map, AnnexII_Schema_Design and design/DESIGN.
+
+## 2026-12-25 — Finished end to end
+- Finacle values now come from one table, `eoi_finacle_data` (owner: DIT will make one table).
+- Added: return reason shown to the maker, confirmations before submit and approve, step messages, session kept while typing, quarter taken from today's date.
+- Fixed: on external Tomcat the session cookie lacked SameSite and the 30 minute timeout setting.
+- Verified on Tomcat 11.0.30 + Oracle (23ai line). Added `03_SYSTEM/Deploy_UAT.md`.
+
+## 2026-12-25 — Audit items from Realty, PDF letterhead, wording
+- Dashboard date is dd-MM-yyyy.
+- Fixed two defects found by comparison: SSO key was Base64 decoded; retired employees could sign in.
+- Decision 029. Three security classes became one `SecurityFilter`.
+- Verified: 26 tests on Java 25; HRMS sign-in and end-to-end tests on Oracle (23ai line); browser run on external Tomcat 11; simple hostile-input probes found nothing.
+
+## 2026-12-25 — Branch access decided
+- Owner: reports are filled at branches; no access restriction for now. No code change.
+
+## 2026-12-25 — Code review and 12 fixes
+- Fixed: UTF-8 form reading, submit completeness, credit balances, carried balances, duplicate rows on re-fetch, SSO token shapes, Enter key in remarks, security type and details, lost update after an error page, editor approving, long text and odd dates, concurrent create and future quarters.
+- Verified: 38 tests (H2), 17 application tests on Oracle 23ai, Enter key and negative balance in a browser.
+
+## 2026-12-25 — Smaller review points
+- Not Started borrowers on the dashboard, cancel a draft, Excel identity line, search with tile filter, Finacle values marked in the audit trail, no default test OTP.
+- Verified: 43 tests (H2), 21 application tests on Oracle 23ai, filter/create/cancel in a browser.
+
+## 2026-12-26 — Audit labels
+- Part VI audit entries now name the item (and validation messages too). 44 tests pass on H2.

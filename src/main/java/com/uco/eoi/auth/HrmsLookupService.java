@@ -2,85 +2,60 @@ package com.uco.eoi.auth;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * Reads the officer's details from the bank's HRMS schema.
- *
- * Two tables are used: employee_contact_details for the name and the post,
- * employee_tenure for the scale code that is valid today. The schema name comes
- * from the property uco.sso.hrms-schema; when it is empty the lookup returns
- * null, because a laptop has no HRMS.
+ * Who the officer is, from the bank's HRMS: the contact row, with today's posting (employee_tenure)
+ * laid over it. Retired employees are refused. The rules are those of UcoRealtyStaff.
  */
 @Service
 public class HrmsLookupService {
 
-    /** The scales that belong to a checker. Every other scale is a maker. */
-    private static final List<String> CHECKER_SCALES = List.of("IV", "V", "VI", "VII");
-
-    /** The SOL ids that belong to a checker, whatever the scale says. */
-    private static final List<String> CHECKER_SOL_IDS = List.of("7115", "7103");
+    private static final List<String> ROMAN = List.of("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII");
+    private static final Set<String> EXECUTIVE_CADRES = Set.of("EXEC", "EXECUTIVE", "EX");
 
     private final JdbcTemplate jdbc;
     private final String schema;
 
-    public HrmsLookupService(JdbcTemplate jdbc,
-                              @Value("${uco.sso.hrms-schema:HRMS_DBA}") String schema) {
+    public HrmsLookupService(JdbcTemplate jdbc, @Value("${uco.sso.hrms-schema:HRMS_DBA}") String schema) {
         this.jdbc = jdbc;
-        this.schema = schema == null ? "" : schema.trim();
+        this.schema = schema.strip();
     }
 
-    /**
-     * The officer with this employee number, or null when HRMS has no row.
-     */
+    /** False on a laptop with no HRMS. */
+    public boolean available() {
+        return !schema.isEmpty();
+    }
+
+    /** The officer, or null when unknown, retired, or with no readable scale. */
     public StaffPrincipal findByEmployeeNumber(String empNo) {
-        if (schema.isEmpty() || empNo == null || empNo.isBlank()) {
+        if (!available()) {
             return null;
         }
-        String sql = "SELECT e.EMPNO, e.NAME, e.POSTING_SOL_ID, e.SCALE_CODE, e.DESIG "
-                + "FROM " + schema + ".employee_contact_details e "
-                + "WHERE e.EMPNO = ?";
-        List<StaffPrincipal> found = jdbc.query(sql, this::toPrincipal, empNo);
-        if (found.isEmpty()) {
-            return null;
+        String sql = "SELECT e.NAME, NVL(t.POSTING_SOL, e.POSTING_SOL_ID), NVL(t.SCALE_CODE, e.SCALE_CODE), "
+                + "e.CADRE_CODE, e.RETIRE_FLAG FROM " + schema + ".employee_contact_details e "
+                + "LEFT JOIN " + schema + ".employee_tenure t ON t.EMPNO = e.EMPNO AND t.STATUS_FLAG = 'V' "
+                + "AND SYSDATE BETWEEN t.EFF_FROM_DATE AND t.EFF_TO_DATE WHERE e.EMPNO = ?";
+        return jdbc.query(sql, (rs, _) -> {
+            String role = roleFor(rs.getString(3), rs.getString(4));
+            return "RT".equals(rs.getString(5)) || role == null ? null
+                    : new StaffPrincipal(empNo, rs.getString(1), rs.getString(2), role);
+        }, empNo).stream().filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    /** Decision 024: Scale 4 and above (or an executive) checks, Scale 1 to 3 makes, others get nothing. */
+    static String roleFor(String scaleCode, String cadre) {
+        int scale = 0;
+        for (String word : String.valueOf(scaleCode).toUpperCase(Locale.ROOT).split("[^A-Z0-9]+")) {
+            scale = Math.max(scale, word.matches("\\d{1,2}") ? Integer.parseInt(word) : ROMAN.indexOf(word));
         }
-        StaffPrincipal contact = found.get(0);
-        return withTenure(contact);
-    }
-
-    /** Reads the scale code that is valid today, and fixes the role from it. */
-    private StaffPrincipal withTenure(StaffPrincipal contact) {
-        String sql = "SELECT t.SCALE_CODE FROM " + schema + ".employee_tenure t "
-                + "WHERE t.EMPNO = ? "
-                + "AND SYSDATE BETWEEN t.EFF_FROM_DATE AND t.EFF_TO_DATE "
-                + "AND t.STATUS_FLAG = 'V'";
-        List<String> scales = jdbc.query(sql,
-                (rs, row) -> rs.getString(1), contact.empNo());
-        String scale = scales.isEmpty() ? contact.scaleCode() : scales.get(0);
-        return new StaffPrincipal(contact.empNo(), contact.name(), contact.solId(),
-                scale, contact.designation(), roleFor(scale, contact.solId()));
-    }
-
-    /** Builds a principal from one row of employee_contact_details. */
-    private StaffPrincipal toPrincipal(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
-        String empNo = rs.getString("EMPNO");
-        String name = rs.getString("NAME");
-        String solId = rs.getString("POSTING_SOL_ID");
-        String scaleCode = rs.getString("SCALE_CODE");
-        String designation = rs.getString("DESIG");
-        return new StaffPrincipal(empNo, name, solId, scaleCode, designation,
-                roleFor(scaleCode, solId));
-    }
-
-    /** A checker scale or a checker SOL id means checker; everything else is a maker. */
-    public String roleFor(String scaleCode, String solId) {
-        String scale = scaleCode == null ? "" : scaleCode.trim().toUpperCase(Locale.ROOT);
-        String sol = solId == null ? "" : solId.trim();
-        if (CHECKER_SCALES.contains(scale) || CHECKER_SOL_IDS.contains(sol)) {
+        if (scale >= 4 || cadre != null && EXECUTIVE_CADRES.contains(cadre.strip().toUpperCase(Locale.ROOT))) {
             return StaffPrincipal.CHECKER;
         }
-        return StaffPrincipal.MAKER;
+        return scale >= 1 ? StaffPrincipal.MAKER : null;
     }
 }

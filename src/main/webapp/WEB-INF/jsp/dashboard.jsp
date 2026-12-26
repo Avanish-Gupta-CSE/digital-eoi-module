@@ -1,122 +1,71 @@
-<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%@ include file="fragments/head.jspf" %>
-<%@ include file="fragments/nav.jspf" %>
-
-<main class="app-main">
-
-    <div class="page-head">
+<%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
+<c:set var="root" value="${pageContext.request.contextPath}"/>
+<t:page title="Dashboard">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
-            <div class="page-eyebrow">Quarterly return</div>
-            <h1 class="page-title">Borrowers due for exchange</h1>
-            <p class="page-subtitle">
-                Consortium and multiple banking borrowers above the reporting threshold
-                for <strong>${view.quarter}</strong>.
-            </p>
+            <h1>Exchange of Information</h1>
+            <p class="sub">Quarter <c:out value="${quarter}"/> · Position as on <c:out value="${asOn}"/></p>
         </div>
-        <div class="page-actions">
-            <span class="quarter-chip"><span class="dot"></span>${view.quarter}</span>
-            <button type="button" id="print-button" class="btn-print">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>
-                </svg>
-                Print
-            </button>
-        </div>
+        <form method="get" action="${root}/dashboard">
+            <select class="form-select" name="quarter" aria-label="Quarter" data-submit>
+                <c:forEach items="${quarters}" var="q"><option <c:out value="${q == quarter ? 'selected' : ''}"/>><c:out value="${q}"/></option></c:forEach>
+            </select>
+        </form>
     </div>
 
-    <%@ include file="fragments/kpi.jspf" %>
+    <div class="tiles">
+        <button type="button" class="tile on" data-filter="">All Borrowers<b><c:out value="${lines.size()}"/></b></button>
+        <c:forEach items="${counts}" var="count">
+            <button type="button" class="tile <c:out value='${count.key}'/>" data-filter="<c:out value='${count.key}'/>">
+                <t:status value="${count.key}"/><b><c:out value="${count.value}"/></b>
+            </button>
+        </c:forEach>
+    </div>
 
-    <c:choose>
-        <c:when test="${empty view.rows}">
-            <div class="data-card">
-                <div class="empty-state">
-                    <div class="empty-icon" aria-hidden="true">
-                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                            <path d="M14 2v6h6M9 15h6"/>
-                        </svg>
-                    </div>
-                    <h2 class="empty-title">No borrowers are due this quarter</h2>
-                    <p class="empty-text">
-                        Nothing matches the current threshold for ${view.quarter}.
-                        The next quarterly window opens on the first day of the next quarter.
-                    </p>
-                </div>
+    <c:if test="${sessionScope.staff.role == 'MAKER'}">
+        <form method="post" action="${root}/reports" class="card panel">
+            <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
+            <input type="hidden" name="quarter" value="<c:out value='${quarter}'/>">
+            <h2>New Report · <c:out value="${quarter}"/></h2>
+            <div class="row g-2">
+                <div class="col-md-3"><input class="form-control" name="custId" required pattern="[A-Za-z0-9]{3,20}" placeholder="Customer ID" aria-label="Customer ID"></div>
+                <div class="col-md-6"><input class="form-control" name="name" maxlength="150" placeholder="Borrower name (only if the Customer ID is not found in Finacle)" aria-label="Borrower name"></div>
+                <div class="col-md-3 d-grid"><button class="btn btn-primary">Create Report</button></div>
             </div>
-        </c:when>
-        <c:otherwise>
-            <section class="data-card">
-                <div class="data-card-head">
-                    <h2 class="data-card-title">
-                        Borrowers
-                        <span class="count-pill" id="visible-count">${view.total}</span>
-                    </h2>
-                    <div class="toolbar">
-                        <div class="search-box">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-                            </svg>
-                            <input type="search" id="borrower-search" placeholder="Search borrower or consortium"
-                                   aria-label="Search borrower or consortium">
-                        </div>
-                        <div class="filter-chips" role="group" aria-label="Filter by status">
-                            <button type="button" class="chip is-active" data-filter="ALL">All</button>
-                            <button type="button" class="chip" data-filter="DUE">Due</button>
-                            <button type="button" class="chip" data-filter="SUBMITTED">Submitted</button>
-                            <button type="button" class="chip" data-filter="OVERDUE">Overdue</button>
-                            <button type="button" class="chip" data-filter="DRAFT">Draft</button>
-                            <button type="button" class="chip" data-filter="APPROVED">Approved</button>
-                            <button type="button" class="chip" data-filter="RETURNED">Returned</button>
-                        </div>
-                    </div>
-                </div>
+        </form>
+    </c:if>
 
-                <div class="table-responsive">
-                    <table class="eoi-table">
-                        <thead>
-                        <tr>
-                            <th scope="col">Borrower</th>
-                            <th scope="col" class="text-end">Sanctioned limit</th>
-                            <th scope="col" class="text-end">Outstanding</th>
-                            <th scope="col" class="text-center">Status</th>
-                            <th scope="col" class="text-end action-col">Action</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <c:forEach items="${view.rows}" var="row">
-                            <tr data-row data-status="${row.status}">
-                                <td>
-                                    <div class="borrower-cell">
-                                        <span class="borrower-initials" aria-hidden="true">${row.initials}</span>
-                                        <span>
-                                            <a class="borrower-name" href="/reports/${row.reportId}">${row.borrowerName}</a>
-                                            <span class="borrower-sub">${row.consortiumName}</span>
-                                        </span>
-                                    </div>
-                                </td>
-                                <td class="text-end amount">${row.sanctionedLimitText}</td>
-                                <td class="text-end amount">${row.outstandingText}</td>
-                                <td class="text-center">
-                                    <span class="status-pill ${row.statusClass}">
-                                        <span class="dot" aria-hidden="true"></span>${row.status}
-                                    </span>
-                                </td>
-                                <td class="text-end action-col">
-                                    <a class="row-open-link" href="/reports/${row.reportId}">Open</a>
-                                </td>
-                            </tr>
-                        </c:forEach>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </c:otherwise>
-    </c:choose>
-
-</main>
-
-<%@ include file="fragments/foot.jspf" %>
+    <section class="card panel">
+        <input class="form-control search" type="search" placeholder="Search borrower or Customer ID" aria-label="Search" data-search>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead><tr><th>Borrower</th><th class="text-end">Sanctioned Limit</th><th class="text-end">Balance Outstanding</th><th>Completion</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                <c:forEach items="${lines}" var="l">
+                    <tr data-row="<c:out value='${l.status}'/><c:out value="${l.overdue ? ' OVERDUE' : ''}"/>">
+                        <td><strong><c:out value="${l.name}"/></strong><br><small class="text-secondary"><c:out value="${l.custId}"/></small></td>
+                        <td class="text-end"><c:out value="${empty l.sanctioned ? '-' : l.sanctioned}"/></td>
+                        <td class="text-end"><c:out value="${empty l.outstanding ? '-' : l.outstanding}"/></td>
+                        <td><progress max="6" value="<c:out value='${l.partsSaved}'/>"></progress> <small><c:out value="${l.partsSaved}"/>/6</small></td>
+                        <td><t:status value="${l.status}"/><c:if test="${l.overdue}"> <t:status value="OVERDUE"/></c:if></td>
+                        <td class="text-end">
+                            <c:if test="${l.status != 'NOT_STARTED'}"><a class="btn btn-sm btn-outline-primary" href="${root}/reports/${l.id}">View</a></c:if>
+                            <c:if test="${l.status == 'NOT_STARTED' && sessionScope.staff.role == 'MAKER'}">
+                                <form method="post" action="${root}/reports">
+                                    <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
+                                    <input type="hidden" name="quarter" value="<c:out value='${quarter}'/>">
+                                    <input type="hidden" name="custId" value="<c:out value='${l.custId}'/>">
+                                    <button class="btn btn-sm btn-primary">Create Report</button>
+                                </form>
+                            </c:if>
+                        </td>
+                    </tr>
+                </c:forEach>
+                </tbody>
+            </table>
+        </div>
+        <c:if test="${empty lines}"><p class="text-secondary text-center my-4">No reports for this quarter yet.</p></c:if>
+    </section>
+</t:page>

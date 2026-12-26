@@ -52,7 +52,7 @@ no internet and no help.** Clever is a defect. Short and obvious is correct.
 - Repository: native SQL in one place; a comment naming the RBI paragraph it serves.
 - Constructor injection only. No field injection, no `@Autowired` on fields.
 - Config values in `application-<profile>.properties`, never hardcoded in Java.
-- No mock data outside `h2-init.sql`. Business code never returns fake numbers.
+- No mock data outside `db/seed.sql`. Business code never returns fake numbers.
 - Money: `BigDecimal`, `RoundingMode.HALF_UP`, scale 2. Never `double`.
 - Dates: `LocalDate` / `LocalDateTime`. Format only at the view boundary.
 
@@ -92,16 +92,8 @@ The application must build, start, and run with **no internet**:
 - [ ] Builds and runs on the `h2` profile; SQL also valid for Oracle 19c.
 - [ ] One test added or updated, result reported.
 - [ ] Diff contains only lines that trace to the task.
-- [ ] `Change_Map.md` updated: "to change X, edit Y".
+- [ ] `Architecture.md` updated if the layout of the code changed.
 
-## Change map (how a beginner changes this later)
+## How to change the application
 
-Keep `.brain/03_SYSTEM/Change_Map.md` current. One line per screen:
-
-```md
-| Screen | Controller | Service | View | JS |
-|---|---|---|---|---|
-| Dashboard | DashboardController#index | DashboardService#summary | dashboard.jsp | dashboard.js |
-```
-
-If someone cannot find where to change a label using this table in 30 seconds, the task is not done.
+See `.opencode/patterns/README.md` and `.brain/03_SYSTEM/Architecture.md`.

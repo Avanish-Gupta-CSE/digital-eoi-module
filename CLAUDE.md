@@ -65,7 +65,7 @@ Every agent operating in this workspace must adhere to the following mandatory c
    - `uat` / `oracle` profile: Oracle 19c (`ojdbc11`) for bank deployment.
 
 4. **Zero Production Secrets & No Mock Data in Business Code:**
-   - Real business logic must use JPA/SQL repository patterns; mock data belongs strictly in `h2-init.sql`.
+   - Real business logic must use JPA/SQL repository patterns; mock data belongs strictly in `src/main/resources/db/seed.sql`.
    - Never commit or log credentials, employee passwords, or bank tokens.
 
 5. **Mandatory Write-Back Protocol:**
@@ -78,3 +78,14 @@ Every agent operating in this workspace must adhere to the following mandatory c
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, zero speculative abstractions, clarifying questions asked before writing code, and every change is verified against clear success criteria.
+
+---
+
+## Security non-negotiables (every agent, every tool)
+
+Full rules and copyable patterns: `.opencode/guardrails/security-and-integrity.md`, `.opencode/patterns/`,
+past mistakes in `.opencode/LESSONS.md`. In short: escape every printed `${}` with `<c:out>`; every
+`<form>` carries the `_csrf` field; check role **and** status on the server (status inside the UPDATE);
+child-row SQL also matches the parent id; report data is written only through `ReportService` (role check, then `claim`); state changes write
+an audit row; no secrets or default passwords; write the negative tests. Run
+`sh scripts/check-guardrails.sh` and `mvn -o -q test` before saying done.

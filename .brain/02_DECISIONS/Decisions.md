@@ -263,3 +263,110 @@
   * **Amounts stay in absolute units** and are not run through the Indian rupee formatter for per-currency positions, because a position in USD is not rupees. Part III and IV amounts remain rupees, formatted with `IndianMoney`.
 * **Consequences / Rationale:** The report cannot print a wrong regulatory figure, and the missing consolidated value is explained rather than silently omitted. Cost: the form is not visually complete until FX rates are in scope — accepted, and recorded here so it is a decision rather than an oversight.
 * **Status:** In Force.
+
+---
+
+### Decision 020: Security hardening without Spring Security; report lock by status
+* **Date:** 2026-11-28
+* **Context:** Review against `UcoRealtyStaff` found no CSRF protection, no CSP header, unescaped JSP output, a bypassable maker-checker, and no OTP throttling.
+* **Decision:** Keep Decision 019 (no Spring Security, no new dependency). Add servlet filters `CsrfFilter` and `SecurityHeadersFilter`; escape every user-sourced JSP output with `<c:out>`; approve/return are CHECKER-only; workflow UPDATEs are guarded by the current status; edits are allowed only in DRAFT/DUE/OVERDUE/RETURNED (`ReportLockInterceptor`); child deletes are scoped to the report; OTP login locks for 15 min after 5 failures. The DB password has no committed default.
+* **Consequences / Rationale:** Closes the OWASP items in the bank's secure-coding order (XSS, CSRF, broken access control, authentication) with about 250 lines and no dependency. Cost: every new `<form>` must carry the `_csrf` hidden field, and an approved report can no longer be corrected in place; it needs a bank-defined re-open step (open question).
+* **Status:** In Force.
+
+---
+
+### Decision 021: Security rules for the agent team are machine-checked, not just written
+* **Date:** 2026-11-28
+* **Context:** The OpenCode team (cheap models) built an app that was clean on style rules but had stored XSS, no CSRF, no CSP and a bypassable maker-checker. The guardrails had no security content and the only gate was two greps.
+* **Decision:** Add `.opencode/guardrails/security-and-integrity.md` (ten rules with copyable repo examples and four required negative tests), `.opencode/patterns/`, `.opencode/LESSONS.md`; extend `scripts/check-guardrails.sh` and add `GuardrailsTest`; builders report a `SECURITY` line; the TL fills a role/status/owner/token table per endpoint; the PO lists who/status/negative cases per REQ; tasks are cut to one endpoint; a stronger-model review precedes merges touching auth, workflow or SQL. Same block added to `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`.
+* **Consequences / Rationale:** Cheap models follow patterns and obey machines, so quality is enforced by CI rather than by model skill. Cost: some grep false positives (fail only on unambiguous patterns), slightly slower tasks. No new dependency.
+* **Status:** In Force.
+
+---
+
+### Decision 022: Working understanding of the data flow (Finacle database, then Maker) — pending bank confirmation
+* **Date:** 2026-12-01
+* **Context:** After re-reading the BRD and the RBI circular, the owner stated the working model. This is the owner's understanding, **not** a bank decision.
+* **Decision:** (1) The module is a **new system, built from scratch**, not a change to an existing one. (2) Finacle data is read **directly from the Finacle database** (owner, 2026-12-01: **no API, no Finacle Integrator**), and the Maker completes the rest of Annex II (directors, net worth, shareholding, ratings, litigation, Part VI judgements). (3) The **basis for fetching** from Finacle (account number, CIF or other) is **unknown**; the Chief Manager will consult the FCC department. Until answered, code stays behind `FinacleDataSource` with the mock; no live Finacle code.
+* **Consequences / Rationale:** Matches the field map in `03_SYSTEM/Finacle_Data_Gap_Analysis.md` (AUTO / HYBRID / manual). When the key is known, add a Finacle key column to `eoi_borrower` and pass it to the adapter. The owner's view is that the build is easy and the schedule depends on the team's answers (OPEN_POINTS Q23a and the blockers).
+* **Status:** Proposed (awaiting FCC / DIT answer).
+
+* **Update 2026-12-01:** Decision 005's second option (Finacle Integrator REST/SOAP) is **not applicable**; the transport is a database read only. The `FinacleDataSource` interface stays (it keeps the mock for H2 laptops), but no API client is built.
+
+---
+
+### Decision 023: Scope is Annex II and a status dashboard; no alerts
+* **Date:** 2026-12-07
+* **Context:** The FCC letters enclose only Annex II. Para 128 also mentions Annex I and III, para 146 a takeover trigger, and the BRD asks for "dashboard / alerts". Alerts would need mail or another channel, which nobody has asked for.
+* **Decision:** v1 is Annex II only. The dashboard shows status (Draft, Submitted, Approved, Returned, Due, Overdue); there are no alerts, no scheduler and no e-mail. Annex I, Annex III, para 146 and consent checks are not assumed and not asked. Any of them is added only if the bank asks. The questions to send are in `01_STATE/QUESTIONS_FOR_FCC.md`.
+* **Consequences / Rationale:** Smaller, cheaper to verify, nothing built on a guess about the bank's process. Cost: the BRD's "alerts" is unmet until requested. Supersedes the scheduler-and-alerts step in the build sequence.
+* **Status:** In Force (owner instruction).
+
+---
+
+### Decision 024: Maker and checker by scale; the mail to FCC asks and assumes nothing
+* **Date:** 2026-12-23
+* **Context:** The mail to FCC was being drafted by an officer of Scale 1. The app used a role rule copied from the realty project (scale IV-VII or SOL 7115 / 7103), which no one at the bank had set for this module.
+* **Decision:** (1) **Scale 3 and below is maker; Scale 4 and above is checker.** Owner decision, so it is not asked of FCC. (2) The mail asks FCC for the field-by-field split (auto-populated, maker, other) in an Excel attachment and states no Finacle source of ours. (3) Held back for now: output / recipient, calendar and dashboard content, correction and retention; no nodal-officer or sample-report request.
+* **Consequences / Rationale:** FCC fills and returns one sheet, which becomes the field map (it replaces the guesses in `Finacle_Data_Gap_Analysis.md`). The code is not changed yet: `AuthController` still uses the copied rule and must be aligned when code changes are allowed. The same-officer rule (preparer cannot approve or re-open) stays.
+* **Status:** In Force (owner instruction).
+
+---
+
+### Decision 025: Field sources of Annex II, as answered by the FCC point of contact
+* **Date:** 2026-12-24
+* **Context:** The owner discussed all Annex II fields with the FCC department's point of contact (verbal; reported by the owner).
+* **Decision:** `01_STATE/FIELD_SOURCE_MAP.md` is the field map: 9 fields from Finacle, 6 from Finacle with manual fallback, 27 manual. Parts IV, V and VI are wholly manual.
+* **Consequences / Rationale:** Replaces the guesses in the gap analysis. DIT must give the tables and columns for the F and FM fields. The computed Part VI grade (`ConductScoringService`) is likely not needed (to confirm). Verbal answer: get it in writing.
+* **Status:** In Force (owner-reported).
+
+---
+
+### Decision 026: Part VI dropdowns, editable Finacle values, Customer ID as lookup key
+* **Date:** 2026-12-24
+* **Context:** Owner-reported answers after the field split (Decision 025). Verbal and provisional.
+* **Decision:** (1) Each Part VI sub-parameter is a dropdown of the three RBI bands plus Other with text, colour and label coded. (2) Finacle-fetched values stay editable by the maker. (3) Finacle is queried by Customer ID. (4) A facility may have several securities, each typed as primary, collateral, guarantee or cash-flow control.
+* **Consequences / Rationale:** `eoi_borrower` needs a customer-id column; `eoi_facility_security` needs a type; the numeric rubric entry and auto-grade are replaced by dropdowns. Because Finacle values are editable, record edits in the audit log (not built yet). Code not changed.
+* **Status:** In Force, provisional.
+
+---
+
+### Decision 027: Design proposal for screens and tables
+* **Date:** 2026-12-24
+* **Context:** Owner asked to start with design. Current tables hold Part I per borrower, so a later edit changes approved reports.
+* **Decision:** Proposed in `03_SYSTEM/design/`: per-quarter copy of Part I, Part-wise entry screens, RBI-format report, conduct table, field change history, Finacle data through DIT-made tables. Maker picks the Part VI final grade (owner: okay).
+* **Status:** Proposed, awaiting owner approval (the final-grade point is accepted).
+
+---
+
+### Decision 028: Rebuild around one form description; one table (or more) per Part
+* **Date:** 2026-12-25
+* **Context:** Owner asked to rethink from scratch: Java 25, at least a table per Part, polished UI, minimal code.
+* **Decision:** (1) `report/Form.java` describes the form once and drives screens, validation, history, Finacle fetch and carry-forward. (2) Tables `eoi_part1`..`eoi_part6` with child tables, all per report. (3) One save route per Part; version + status guard replaces `ReportLockInterceptor`. (4) `.xlsx` written with the JDK, no POI. (5) Part VI is chosen by the maker; `ConductScoringService` removed (supersedes the automated scoring rule). (6) Part V amounts are entered in Rs crore, so the across-currencies total is a plain sum (supersedes that part of Decision 018). (7) Every page needs sign-in on every profile. (8) The Rs 5 crore dashboard filter and the CSV export are removed.
+* **Consequences / Rationale:** App code went from about 6,400 to 2,900 lines. New fields are one line plus a column. The schema is not compatible with the old one.
+* **Status:** In Force.
+
+---
+
+### Decision 029: Sign-in and audit rules taken from UcoRealtyStaff
+* **Date:** 2026-12-25
+* **Context:** Owner asked to avoid what the Realty application already fixed after audit and scans.
+* **Decision:** (1) SSO key is used as plain text, as the bank's applications do. (2) Retired employees and postings with no readable scale get no access (supersedes "anything else is maker"). (3) Today's posting overrides SOL and scale; executives check. (4) A stand-in officer exists only where there is no HRMS. (5) Sign-in, refusal, sign-out and Excel download are written to `eoi_audit`. (6) Wrong OTPs lock the employee number as well as the address. (7) `Cross-Origin-Embedder-Policy` header added. (8) Security headers, form token and sign-in check merged into one filter.
+* **Not taken:** branch / zone wise access (Realty has it by zone). Owner, 2026-12-25: reports are filled at branches; no restriction for now.
+* **Status:** In Force.
+
+---
+
+### Decision 030: Rules added after the code review
+* **Date:** 2026-12-25
+* **Context:** A full review found reports could be approved empty, carried balances looked current, and Finacle values could block or duplicate.
+* **Decision:** (1) Submit needs the borrower name, all six Part VI grades, a balance outstanding for every facility, and type plus details for every security. (2) The balance outstanding is not carried to the next quarter. (3) Only the balance outstanding may be negative (credit balance). (4) Nobody who entered or changed a report as maker may check it. (5) No report for a quarter that has not begun. (6) `fin_key` keeps which Finacle row a row came from, so a corrected row is not added again.
+* **Status:** In Force. (1) and (2) are ours, not stated by the bank.
+
+---
+
+### Decision 031: Not Started borrowers, cancelling a draft, test OTP
+* **Date:** 2026-12-25
+* **Context:** Smaller points of the code review.
+* **Decision:** (1) A borrower with a report in an earlier quarter and none in a begun quarter is listed as Not Started (and can be overdue). A borrower never reported is not listed: the bank has given no borrower list. (2) A maker can cancel a draft that was never submitted, with a reason; it is kept, and creating it again restores it. (3) Audit entries for values taken from Finacle are marked `FINACLE_ADDED` / `FINACLE_CHANGED`. (4) The test OTP has no default outside the H2 profile.
+* **Status:** In Force. (1) and (2) are ours, not stated by the bank.

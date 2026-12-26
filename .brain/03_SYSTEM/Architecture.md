@@ -1,83 +1,46 @@
-# SYSTEM ARCHITECTURE — Digital EoI Module
+# Architecture (as built, 2026-12-25)
 
----
+## One description of the form
+`report/Form.java` lists every Annex II section and field (type, source F / FM / M, table, Finacle query).
+From it follow: the entry screens, validation, change history, carry-forward and Finacle fetch.
+`report/Annex2.java` lays the data out as RBI prints it; the screen, PDF and Excel all draw those blocks.
 
-## 1. Overview
-The **Digital EoI Module** is an enterprise Java/Spring Boot web application designed for UCO Bank intranet deployment. It strictly conforms to UCO Bank’s IT Security, InfoSec, and Content Security Policy (CSP) guidelines, replicating the proven patterns of `uco-realty-v3` (`UcoRealtyStaff`).
+| File | Job |
+|---|---|
+| `report/Form.java` | the fields |
+| `report/Store.java` | generic read, check, save-with-diff |
+| `report/ReportService.java` | roles, states, create, fetch, audit |
+| `report/ReportController.java` | routes |
+| `report/Annex2.java`, `Xlsx.java` | report layout, Excel |
+| `web/SecurityFilter.java` | security headers, form token, sign-in required |
+| `auth/` | SSO token, HRMS posting and role, dev OTP, sign-in trail |
+| `WEB-INF/jsp`, `WEB-INF/tags` | 5 pages, 5 tags |
 
+## Tables
+```mermaid
+erDiagram
+    eoi_borrower ||--o{ eoi_report : "one per quarter"
+    eoi_report ||--|| eoi_part1 : "bio data"
+    eoi_report ||--o{ eoi_part1_director : ""
+    eoi_report ||--o{ eoi_part1_allied : ""
+    eoi_report ||--o{ eoi_part1_bank : ""
+    eoi_report ||--|| eoi_part2 : ""
+    eoi_report ||--|| eoi_part3 : "special information"
+    eoi_report ||--o{ eoi_part3_facility : ""
+    eoi_part3_facility ||--o{ eoi_part3_security : ""
+    eoi_report ||--o{ eoi_part4 : "7 fixed lines"
+    eoi_report ||--o{ eoi_part5 : "per currency"
+    eoi_report ||--|| eoi_part6 : "6 grades and guide points"
+    eoi_report ||--o{ eoi_audit : "history"
 ```
-                              ┌──────────────────────────────────┐
-                              │     Bank Officers / Browsers     │
-                              └────────────────┬─────────────────┘
-                                               │
-                                               ▼
-                              ┌──────────────────────────────────┐
-                              │       Tomcat 11 / Reverse Proxy  │
-                              └────────────────┬─────────────────┘
-                                               │
-               ┌───────────────────────────────┴───────────────────────────────┐
-               ▼                                                               ▼
-┌──────────────────────────────┐                              ┌──────────────────────────────┐
-│     Authentication Filter    │                              │      Static Assets & CSP     │
-│ Bank SSO (/entry?Value=...)  │                              │ CSS / External JS / Images   │
-│ + HRMS Role Derivation       │                              │ (Zero inline scripts/styles) │
-└──────────────┬───────────────┘                              └──────────────────────────────┘
-               │
-               ▼
-┌────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                 Spring Boot MVC Application                                │
-│                                                                                            │
-│  Controllers (JSP Views)               Service Layer                  Repositories (JPA)    │
-│  ├── DashboardController        ├── EoIApplicationService        ├── EoiApplicationRepo     │
-│  ├── EoIEntryController (Maker) ├── FinacleIntegrationService    ├── EoiBioDataRepo         │
-│  ├── EoIReviewController(Check) ├── EoIConductScoringEngine      ├── EoiExposureRepo        │
-│  └── ReportController (Export)  ├── EoIReportExportService       └── EoiAuditTrailRepo      │
-└──────────────────────────────────────────────┬─────────────────────────────────────────────┘
-                                               │
-                     ┌─────────────────────────┴─────────────────────────┐
-                     ▼                                                   ▼
-      ┌─────────────────────────────┐                     ┌─────────────────────────────┐
-      │   Local Dev / Testing DB    │                     │   UAT / Production DB       │
-      │   H2 In-Memory Database     │                     │   Oracle 19c Database       │
-      │   (Zero dependency on VPN)  │                     │   (Native SQL Repositories) │
-      └─────────────────────────────┘                     └─────────────────────────────┘
-```
+Directors and partners: one table, one row per person, net worth on the same row.
+Every Part table has `report_id`, so an approved quarter never changes when a later one is edited.
 
----
+## Writing
+One route saves a whole Part. In one transaction: role check, then `claim` (`UPDATE eoi_report ... WHERE version = ? AND status IN ('DRAFT','RETURNED')`), then rows are compared and written, each difference audited.
+A stale tab or a locked report is refused.
 
-## 2. Key Architectural Components
-
-### 2.1 Backend Layer (Spring Boot)
-* **Framework:** Spring Boot 4.x / 3.x with Java 21 / 25.
-* **Packaging:** Executable WAR (`DigitalEoiStaff.war`) deployable to enterprise Tomcat 11 or runnable via embedded container.
-* **Persistence:** Spring Data JPA with native SQL queries in repositories, avoiding vendor-specific dialect bugs between H2 and Oracle.
-* **Profiles:**
-  * `local`: Uses H2 in-memory DB and mock Finacle service.
-  * `uat` / `prod`: Uses Oracle 19c with `HRMS_DBA` / `EOI_DBA` credentials and live Finacle integration views.
-
-### 2.2 Presentation Layer (Responsive JSP)
-* **View Engine:** JSP 2.3 + JSTL.
-* **Styling:** Bootstrap 5 with UCO Bank corporate color palette (#003366 Navy / Royal Blue).
-* **CSP Enforcement:**
-  * All script handlers and listeners reside in `/assets/js/*.js`.
-  * No inline CSS attributes; all styles defined in `/assets/css/style.css`.
-  * Safe DOM manipulation without `eval()` or unvetted innerHTML.
-
-### 2.3 Maker-Checker Workflow State Machine
-```
-[DRAFT] 
-   │ (Maker saves progress, fetches Finacle data)
-   ▼
-[SUBMITTED_TO_CHECKER]
-   │
-   ├───────────────┬───────────────┐
-   ▼               ▼               ▼
-[APPROVED]    [RETURNED]      [REJECTED]
- (Final PDF/   (Pushed back    (Terminated)
-  Excel ready)  to Maker for
-                corrections)
-```
-
-### 2.4 Audit Logging
-Every HTTP action that mutates state logs to `EOI_AUDIT_LOG`:
-* `ID`, `APPLICATION_ID`, `ACTION` (`CREATE`, `FINACLE_SYNC`, `SAVE_DRAFT`, `SUBMIT`, `APPROVE`, `RETURN`), `PERFORMED_BY` (Emp ID), `SOL_ID`, `IP_ADDRESS`, `TIMESTAMP`, `REMARKS`.
+## Finacle
+One table, `eoi_finacle_data` (`db/schema-finacle.sql`), keyed on Customer ID with `record_type` CUSTOMER, DIRECTOR, FACILITY or SECURITY; DIT to provide it as a table or view.
+If DIT's shape differs, only the five queries in `report/Form.java` change.
+A fetch replaces Finacle values (matched by director name, account number) and keeps typed ones. It is in the history.

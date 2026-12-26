@@ -2,6 +2,11 @@
 
 > This document details which fields of the RBI Annex II format are auto-fetched from Finacle CBS, which are computed by the application logic, and which require manual input from the branch Maker.
 
+> **SUPERSEDED (2026-12-24) by `01_STATE/FIELD_SOURCE_MAP.md`**, which records the FCC point of contact's answers. The text below is kept for the table-name guesses only.
+> **UNCONFIRMED (2026-12-23).** The AUTO / HYBRID / MANUAL split and the Finacle table names below are **our guesses**
+> from general Finacle knowledge. Nobody at the bank has confirmed them. FCC is being asked for the real split
+> (`01_STATE/Annex_II_Field_Classification.xlsx`), and DIT must check the real Finacle schema. Do not treat any row as fact.
+
 ---
 
 ## Part-by-Part Classification

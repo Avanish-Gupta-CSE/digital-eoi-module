@@ -13,8 +13,11 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
@@ -27,24 +30,59 @@ import org.springframework.web.servlet.view.InternalResourceViewResolver;
  */
 class AuthControllerTest {
 
-    private static final byte[] KEY = "0123456789abcdef".getBytes(StandardCharsets.UTF_8);
-    private static final String KEY_BASE64 = Base64.getEncoder().encodeToString(KEY);
+    @Test
+    @DisplayName("Scale 1 to 3 is maker, 4 and above or executive is checker, no scale gets nothing")
+    void roleComesFromTheScale() {
+        for (String scale : new String[] {"I", "II", "III", "3", "JMGS-I"}) {
+            assertThat(HrmsLookupService.roleFor(scale, "OFF")).isEqualTo(StaffPrincipal.MAKER);
+        }
+        for (String scale : new String[] {"IV", "V", "VII", "4", "SMGS-IV"}) {
+            assertThat(HrmsLookupService.roleFor(scale, "OFF")).isEqualTo(StaffPrincipal.CHECKER);
+        }
+        assertThat(HrmsLookupService.roleFor(null, "EXEC")).isEqualTo(StaffPrincipal.CHECKER);
+        assertThat(HrmsLookupService.roleFor("", "CLERK")).isNull();
+    }
+
+    @Test
+    @DisplayName("HRMS: today's posting wins, and a retired or unknown employee is refused")
+    void hrms() {
+        JdbcTemplate jdbc = database();
+        jdbc.execute("CREATE SCHEMA hrms_dba");
+        jdbc.execute("CREATE TABLE hrms_dba.employee_contact_details (empno VARCHAR(10), name VARCHAR(50), "
+                + "posting_sol_id VARCHAR(4), scale_code VARCHAR(10), cadre_code VARCHAR(10), retire_flag VARCHAR(2))");
+        jdbc.execute("CREATE TABLE hrms_dba.employee_tenure (empno VARCHAR(10), posting_sol VARCHAR(4), "
+                + "scale_code VARCHAR(10), status_flag VARCHAR(1), eff_from_date DATE, eff_to_date DATE)");
+        jdbc.execute("INSERT INTO hrms_dba.employee_contact_details VALUES ('100', 'A Officer', '0001', 'II', 'OFF', NULL)");
+        jdbc.execute("INSERT INTO hrms_dba.employee_contact_details VALUES ('200', 'Retired', '0001', 'IV', 'OFF', 'RT')");
+        jdbc.execute("INSERT INTO hrms_dba.employee_tenure VALUES ('100', '0002', 'IV', 'V', "
+                + "DATE '2000-01-01', DATE '2999-01-01')");
+        HrmsLookupService hrms = new HrmsLookupService(jdbc, "hrms_dba");
+
+        assertThat(hrms.findByEmployeeNumber("100"))
+                .isEqualTo(new StaffPrincipal("100", "A Officer", "0002", StaffPrincipal.CHECKER));
+        assertThat(hrms.findByEmployeeNumber("200")).isNull();
+        assertThat(hrms.findByEmployeeNumber("999")).isNull();
+    }
+
+    private static final String KEY_TEXT = "0123456789abcdef";
+    private static final byte[] KEY = KEY_TEXT.getBytes(StandardCharsets.UTF_8);
 
     private MockMvc mockMvc() {
         // An empty schema means "no HRMS on this machine", which is the dev case.
-        HrmsLookupService hrms = new HrmsLookupService(emptyJdbc(), "");
+        JdbcTemplate jdbc = database();
+        new ResourceDatabasePopulator(new ClassPathResource("db/schema.sql")).execute(jdbc.getDataSource());
+        HrmsLookupService hrms = new HrmsLookupService(jdbc, "");
         AuthController controller = new AuthController(new SsoToken(), hrms,
-                KEY_BASE64, true, "123456");
+                KEY_TEXT, true, "123456", new LoginThrottle(), jdbc);
         return MockMvcBuilders.standaloneSetup(controller)
                 .setViewResolvers(new InternalResourceViewResolver("/WEB-INF/jsp/", ".jsp"))
                 .build();
     }
 
-    /** A JdbcTemplate that is never called, because the schema is empty. */
-    private JdbcTemplate emptyJdbc() {
+    private JdbcTemplate database() {
         SimpleDriverDataSource dataSource = new SimpleDriverDataSource();
         dataSource.setDriverClass(org.h2.Driver.class);
-        dataSource.setUrl("jdbc:h2:mem:authtest_" + System.nanoTime() + ";MODE=Oracle");
+        dataSource.setUrl("jdbc:h2:mem:authtest_" + System.nanoTime() + ";MODE=Oracle;DB_CLOSE_DELAY=-1");
         dataSource.setUsername("sa");
         dataSource.setPassword("");
         return new JdbcTemplate(dataSource);
@@ -68,15 +106,14 @@ class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("the SSO token is read back as the employee number and the SOL id")
+    @DisplayName("the SSO token is read back as the employee number")
     void ssoToken_decrypts_theEmployeeNumberAndSolId() {
         SsoToken ssoToken = new SsoToken();
 
-        String plainText = ssoToken.decrypt(encrypt("emp_id=E12345&sol_id=7115"), KEY_BASE64);
+        String plainText = ssoToken.decrypt(encrypt("emp_id=E12345&sol_id=7115"), KEY_TEXT);
 
         assertThat(plainText).isEqualTo("emp_id=E12345&sol_id=7115");
         assertThat(ssoToken.employeeNumber(plainText)).isEqualTo("E12345");
-        assertThat(ssoToken.solId(plainText)).isEqualTo("7115");
     }
 
     @Test
@@ -84,22 +121,35 @@ class AuthControllerTest {
     void ssoToken_reads_theTildeForm() {
         SsoToken ssoToken = new SsoToken();
 
-        String plainText = ssoToken.decrypt(encrypt("xx~E99999&yy~7103"), KEY_BASE64);
+        String plainText = ssoToken.decrypt(encrypt("xx~E99999&yy~7103"), KEY_TEXT);
 
         assertThat(ssoToken.employeeNumber(plainText)).isEqualTo("E99999");
-        assertThat(ssoToken.solId(plainText)).isEqualTo("7103");
     }
 
     @Test
     @DisplayName("a token signed with the wrong key is refused")
     void ssoToken_refuses_aWrongKey() {
         SsoToken ssoToken = new SsoToken();
-        String otherKey = Base64.getEncoder()
-                .encodeToString("fedcba9876543210".getBytes(StandardCharsets.UTF_8));
+        String otherKey = "fedcba9876543210";
 
         org.assertj.core.api.Assertions.assertThatThrownBy(
                         () -> ssoToken.decrypt(encrypt("emp_id=E12345"), otherKey))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("the token is read in the other shapes UcoRealtyStaff accepts")
+    void ssoToken_reads_urlSafeWrappedAndZippedTokens() throws Exception {
+        String plain = encrypt("emp_id=E12345&sol_id=7115");
+        String urlSafe = plain.replace('+', '-').replace('/', '_').replace("=", "");
+        String wrapped = plain.substring(0, 20) + "\r\n" + plain.substring(20);
+        var zipped = new java.io.ByteArrayOutputStream();
+        try (var gzip = new java.util.zip.GZIPOutputStream(zipped)) {
+            gzip.write(Base64.getDecoder().decode(plain));
+        }
+        for (String token : new String[] {urlSafe, wrapped, Base64.getEncoder().encodeToString(zipped.toByteArray())}) {
+            assertThat(new SsoToken().decrypt(token, KEY_TEXT)).contains("E12345");
+        }
     }
 
     @Test
@@ -133,5 +183,16 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .view().name("login"));
+    }
+
+    @Test
+    @DisplayName("with no test OTP set, the OTP form lets nobody in")
+    void login_withNoOtpConfigured_isRefused() throws Exception {
+        JdbcTemplate jdbc = database();
+        new ResourceDatabasePopulator(new ClassPathResource("db/schema.sql")).execute(jdbc.getDataSource());
+        AuthController controller = new AuthController(new SsoToken(), new HrmsLookupService(jdbc, ""),
+                KEY_TEXT, true, "", new LoginThrottle(), jdbc);
+        assertThat(controller.login("E12345", "", null, new MockHttpServletRequest(),
+                new org.springframework.ui.ExtendedModelMap())).isEqualTo("login");
     }
 }

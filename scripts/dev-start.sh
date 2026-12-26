@@ -29,9 +29,11 @@ SERVICE=${EOI_DB_SERVICE:-FREEPDB1}
 PORT=${EOI_DB_PORT:-1521}
 # The HTTP port of the application.
 APP_PORT=${SERVER_PORT:-8082}
+# The demo one-time password for this local database.
+TEST_OTP=${TEST_OTP:-123456}
 
 # Where sqlplus lives inside the Oracle Free image.
-SQLPLUS=/opt/oracle/product/23ai/dbhomeFree/bin/sqlplus
+SQLPLUS=${EOI_SQLPLUS:-/opt/oracle/product/23ai/dbhomeFree/bin/sqlplus}
 
 RESET=0
 for arg in "$@"; do
@@ -113,21 +115,23 @@ printf "GRANT SELECT ON hrms_dba.employee_contact_details TO $APP_USER;\nGRANT S
 
 if [ "$RESET" -eq 1 ]; then
     echo "==> --reset: dropping the EoI tables and the sequence"
-    # Children first, so the foreign keys do not block the drop.
     run_app_file <<'SQL' >/dev/null
 SET FEEDBACK OFF
-DROP TABLE eoi_audit_log;
-DROP TABLE eoi_report_rubric;
-DROP TABLE eoi_report_experience;
-DROP TABLE eoi_currency_position;
-DROP TABLE eoi_derivative;
-DROP TABLE eoi_facility_security;
-DROP TABLE eoi_facility;
-DROP TABLE eoi_borrower_bank;
-DROP TABLE eoi_borrower_allied;
-DROP TABLE eoi_borrower_director;
-DROP TABLE eoi_report;
-DROP TABLE eoi_borrower;
+DROP TABLE eoi_audit CASCADE CONSTRAINTS;
+DROP TABLE eoi_part6 CASCADE CONSTRAINTS;
+DROP TABLE eoi_part5 CASCADE CONSTRAINTS;
+DROP TABLE eoi_part4 CASCADE CONSTRAINTS;
+DROP TABLE eoi_part3_security CASCADE CONSTRAINTS;
+DROP TABLE eoi_part3_facility CASCADE CONSTRAINTS;
+DROP TABLE eoi_part3 CASCADE CONSTRAINTS;
+DROP TABLE eoi_part2 CASCADE CONSTRAINTS;
+DROP TABLE eoi_part1_bank CASCADE CONSTRAINTS;
+DROP TABLE eoi_part1_allied CASCADE CONSTRAINTS;
+DROP TABLE eoi_part1_director CASCADE CONSTRAINTS;
+DROP TABLE eoi_part1 CASCADE CONSTRAINTS;
+DROP TABLE eoi_report CASCADE CONSTRAINTS;
+DROP TABLE eoi_borrower CASCADE CONSTRAINTS;
+DROP TABLE eoi_finacle_data;
 DROP SEQUENCE eoi_seq;
 EXIT;
 SQL
@@ -137,17 +141,17 @@ echo "==> Checking whether the schema is already there"
 TABLE_COUNT=$(run_as_system "
 SET PAGESIZE 0
 SET FEEDBACK OFF
-SELECT COUNT(*) FROM all_tables WHERE owner = '$APP_USER' AND table_name = 'EOI_REPORT';
+SELECT COUNT(*) FROM all_tables WHERE owner = '$APP_USER' AND table_name = 'EOI_PART1';
 EXIT;
 " | tr -d '[:space:]')
 
 if [ "$TABLE_COUNT" = "0" ]; then
-    echo "==> Creating the schema (01_CREATE_EOI_TABLES.sql)"
-    run_app_file "$ROOT_DIR/db_migrations/01_CREATE_EOI_TABLES.sql" >/dev/null
-    echo "==> Loading the demo rows (02_SEED_EOI_DEMO.sql)"
-    run_app_file "$ROOT_DIR/db_migrations/02_SEED_EOI_DEMO.sql" >/dev/null
+    echo "==> Creating the tables and loading the sample rows"
+    for file in schema.sql schema-finacle.sql seed.sql; do
+        run_app_file "$ROOT_DIR/src/main/resources/db/$file" >/dev/null
+    done
 else
-    echo "==> The schema is already there, skipping the migrations"
+    echo "==> The schema is already there, skipping them (--reset rebuilds it, also after an old version)"
 fi
 
 echo "==> Building the application"
@@ -155,7 +159,7 @@ cd "$ROOT_DIR"
 mvn -o -q clean package -DskipTests
 
 echo "==> Starting the application on port $APP_PORT"
-DEV_LOGIN_ENABLED=true nohup mvn -o spring-boot:run -Dspring-boot.run.arguments="--server.port=$APP_PORT" > "$LOG_FILE" 2>&1 < /dev/null &
+DEV_LOGIN_ENABLED=true TEST_OTP="$TEST_OTP" EOI_DB_USER="$APP_USER" EOI_DB_PASSWORD="$APP_PASSWORD" nohup mvn -o spring-boot:run -Dspring-boot.run.arguments="--server.port=$APP_PORT" > "$LOG_FILE" 2>&1 < /dev/null &
 APP_PID=$!
 echo "$APP_PID" > "$RUN_DIR/eoi.pid"
 
@@ -189,5 +193,5 @@ rm -f "$RUN_DIR/eoi.pid"
 
 echo
 echo "Ready. Start it yourself with:"
-echo "  mvn -o spring-boot:run -Dspring-boot.run.arguments=\"--server.port=$APP_PORT\""
+echo "  DEV_LOGIN_ENABLED=true TEST_OTP=<otp> EOI_DB_PASSWORD=<password> mvn -o spring-boot:run -Dspring-boot.run.arguments=\"--server.port=$APP_PORT\""
 echo "The log of the last run is in $LOG_FILE"
