@@ -20,3 +20,6 @@ Append a row whenever a reviewer finds something new. The Manager folds repeated
 | 14 | Dry run 2026-11-28: manager's final report had no `SECURITY` block | the checklist existed but the report did not have to carry it | manager.md "Reporting to the owner" |
 | 15 | Dry run: a builder rewrote the working return-form JS while adding a sibling feature | a security-relevant screen changed for no requested reason | guardrail "Scope of a change"; TL checks the diff for untouched-code edits |
 | 13 | A change to a `.jspf` not showing in a running app | looked like a bug, was a stale compile | restart the app after editing a fragment |
+| 16 | Unknown employee number signed in as a checker (dev stand-in) | every role rule could be skipped | stand-in removed; `AuthControllerTest` refusal cases; test officers live in `h2-init.sql` |
+| 17 | Any officer could read and edit any branch's report | REQ-002 branch scope was written but never built | `ReportAccessInterceptor` (a new URL under `/reports/{id}/` is maker-only unless listed there); `EndToEndTest` |
+| 18 | Edits left no audit row | only workflow steps were logged | `ReportEditAuditFilter` (add a new child path to its pattern); `EndToEndTest` |

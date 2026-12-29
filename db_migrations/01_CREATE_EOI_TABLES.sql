@@ -31,6 +31,7 @@ CREATE TABLE eoi_borrower (
     group_affiliation      VARCHAR(200),
     associate_concerns     VARCHAR(500),
     consortium_name        VARCHAR(150)   NOT NULL,
+    sol_id                 VARCHAR(4),
     CONSTRAINT pk_eoi_borrower PRIMARY KEY (id)
 );
 
@@ -58,6 +59,7 @@ CREATE TABLE eoi_report (
 
 -- One report per borrower per quarter. Enforced in the database, not just in Java.
 CREATE UNIQUE INDEX ux_eoi_report_borrower_qtr ON eoi_report (borrower_id, report_quarter);
+CREATE UNIQUE INDEX ux_eoi_borrower_sol_name ON eoi_borrower (sol_id, borrower_name);
 
 -- Directors and partners, with the net worth the bank asks for (Part I.III, I.VI).
 CREATE TABLE eoi_borrower_director (
@@ -214,6 +216,7 @@ CREATE TABLE eoi_audit_log (
     action      VARCHAR(30)    NOT NULL,
     actor_id    VARCHAR(50)    NOT NULL,
     actor_role  VARCHAR(30)    NOT NULL,
+    sol_id      VARCHAR(4),
     remarks     VARCHAR(500),
     created_at  TIMESTAMP      NOT NULL,
     CONSTRAINT pk_eoi_audit_log PRIMARY KEY (id),

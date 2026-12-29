@@ -33,7 +33,8 @@ public class AuthConfig implements WebMvcConfigurer {
             return;
         }
         registry.addInterceptor(new StaffInterceptor())
-                .addPathPatterns("/dashboard", "/dashboard/**", "/reports/**");
+                .addPathPatterns("/dashboard", "/dashboard/**", "/reports/**",
+                        "/borrowers", "/borrowers/**");
     }
 
     /** Redirects to the login screen when the session holds no officer. */

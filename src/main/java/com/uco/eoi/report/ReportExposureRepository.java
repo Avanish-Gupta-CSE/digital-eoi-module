@@ -68,6 +68,33 @@ public class ReportExposureRepository {
      * Adds one credit facility, with its security when the officer typed one: an empty
      * security row would print as a blank line on the report.
      */
+    /** The four kinds of security Annex II Part III.VII names. */
+    public static final List<String> SECURITY_TYPES = List.of("Primary", "Collateral",
+            "Personal / Corporate Guarantee", "Control over cash flow");
+
+    /** One security entry of one facility of this report; one type at a time. */
+    @Transactional
+    public void insertSecurity(long reportId, long facilityId, String type, String text) {
+        if (text == null || text.isBlank()) {
+            throw new IllegalArgumentException("security description is required");
+        }
+        Integer own = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM eoi_facility WHERE id = ? AND report_id = ?",
+                Integer.class, facilityId, reportId);
+        if (own == null || own == 0) {
+            throw new IllegalArgumentException("facility is not part of this report");
+        }
+        jdbc.update(INSERT_SECURITY, nextId(), facilityId, securityEntry(type, text));
+    }
+
+    /** "Primary: hypothecation of stock". The type must be one of the four. */
+    public static String securityEntry(String type, String text) {
+        if (type == null || !SECURITY_TYPES.contains(type)) {
+            throw new IllegalArgumentException("choose the type of security");
+        }
+        return type + ": " + text.trim();
+    }
+
     @Transactional
     public void insertFacility(long reportId, String facilityType, String purpose,
             String facilityDateText, String sanctionedText, String outstandingText,

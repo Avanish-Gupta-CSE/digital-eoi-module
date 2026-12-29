@@ -14,5 +14,7 @@ public record BorrowerRow(
         String sanctionedLimitText,
         String outstandingText,
         String status,
-        String statusClass) {
+        String statusClass,
+        int progress,
+        boolean belowThreshold) {
 }

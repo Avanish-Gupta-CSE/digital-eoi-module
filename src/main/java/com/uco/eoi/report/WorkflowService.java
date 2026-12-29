@@ -53,12 +53,15 @@ public class WorkflowService {
 
     private static final String INSERT_AUDIT =
             "INSERT INTO eoi_audit_log (id, report_id, action, actor_id, actor_role, "
-                    + "remarks, created_at) "
-                    + "VALUES (eoi_seq.NEXTVAL, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
+                    + "remarks, sol_id, created_at) "
+                    + "SELECT eoi_seq.NEXTVAL, r.id, ?, ?, ?, ?, b.sol_id, CURRENT_TIMESTAMP "
+                    + "FROM eoi_report r JOIN eoi_borrower b ON b.id = r.borrower_id WHERE r.id = ?";
 
     private static final String FIND_AUDIT =
             "SELECT action, actor_id, actor_role, remarks, created_at "
                     + "FROM eoi_audit_log WHERE report_id = ? ORDER BY id";
+
+    public static final List<String> DISPATCH_MODES = List.of("Email", "Post", "Hand delivery", "Portal");
 
     private final JdbcTemplate jdbc;
     private final FinacleDataSource finacleDataSource;
@@ -140,6 +143,36 @@ public class WorkflowService {
                 "Finacle data pulled for this report.");
     }
 
+    /** One audit row for a change to the figures, naming the screen action that made it. */
+    public void recordEdit(long reportId, String actorId, String what) {
+        writeAudit(reportId, "EDIT", actorId, ROLE_MAKER, what);
+    }
+
+    /** One audit row for a report the maker has just started. */
+    public void recordCreate(long reportId, String actorId) {
+        writeAudit(reportId, "CREATE", actorId, ROLE_MAKER, null);
+    }
+
+    /**
+     * Records that an approved report was sent to one lender. The module does not send it:
+     * the officer sends the printed or exported copy and notes it here for the audit trail.
+     */
+    @Transactional
+    public void dispatch(long reportId, String actorId, String lender, String mode) {
+        if (lender == null || lender.isBlank() || lender.trim().length() > 150) {
+            throw new IllegalStateException("Enter the name of the lender the report was sent to.");
+        }
+        if (!DISPATCH_MODES.contains(mode)) {
+            throw new IllegalStateException("Choose how the report was sent.");
+        }
+        List<String> status = jdbc.query(FIND_STATUS, (rs, rowNumber) -> rs.getString(1), reportId);
+        if (status.isEmpty() || !"APPROVED".equals(status.get(0))) {
+            throw new IllegalStateException(REPORT_MISSING);
+        }
+        writeAudit(reportId, "DISPATCH", actorId, ROLE_CHECKER,
+                "Sent to " + lender.trim() + " by " + mode + ".");
+    }
+
     /** The history of one report, oldest event first. */
     public List<AuditEntry> history(long reportId) {
         return jdbc.query(FIND_AUDIT, (rs, rowNumber) -> new AuditEntry(
@@ -165,7 +198,7 @@ public class WorkflowService {
     /** One audit row: what happened, who did it, in which role, with what reason. */
     private void writeAudit(long reportId, String action, String actorId, String role,
             String remarks) {
-        jdbc.update(INSERT_AUDIT, reportId, action, actorId, role, remarks);
+        jdbc.update(INSERT_AUDIT, action, actorId, role, remarks, reportId);
     }
 
     /** The officer who prepared the report, or null when nobody has prepared it yet. */

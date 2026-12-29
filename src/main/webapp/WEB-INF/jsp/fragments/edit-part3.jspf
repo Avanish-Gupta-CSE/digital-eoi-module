@@ -9,7 +9,7 @@
             <p class="report-empty-line">No facilities recorded for this quarter. Add the first one below.</p>
         </c:when>
         <c:otherwise>
-            <table class="eoi-table report-table">
+            <div class="table-responsive"><table class="eoi-table report-table">
                 <thead>
                     <tr>
                         <th scope="col">Type of facility</th>
@@ -33,7 +33,20 @@
                             <td class="text-end"><c:out value="${r.outstandingText}"/></td>
                             <td><c:out value="${r.repaymentTerms}"/></td>
                             <td><c:out value="${r.defaultsCommitments}"/></td>
-                            <td><c:out value="${r.securityText}"/></td>
+                            <td class="security-cell">
+                                <c:out value="${r.securityText}"/>
+                                <details>
+                                <summary>Add security</summary>
+                                <form class="security-add" method="post" action="${pageContext.request.contextPath}/reports/${view.reportId()}/facilities/${r.id()}/securities">
+                                    <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
+                                    <select class="form-select form-select-sm" name="securityType" aria-label="Security type">
+                                        <c:forEach items="${securityTypes}" var="option"><option><c:out value="${option}"/></option></c:forEach>
+                                    </select>
+                                    <input class="form-control form-control-sm" name="securityText" maxlength="400" required placeholder="Details" aria-label="Security details">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Save security</button>
+                                </form>
+                                </details>
+                            </td>
                             <td>
                                 <form class="child-delete-form" method="post"
                                       action="${pageContext.request.contextPath}/reports/${view.reportId()}/facilities/${r.id()}/delete"
@@ -45,7 +58,7 @@
                         </tr>
                     </c:forEach>
                 </tbody>
-            </table>
+            </table></div>
         </c:otherwise>
     </c:choose>
 
@@ -54,7 +67,10 @@
         <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
         <div class="col-12 col-md-4">
             <label class="form-label" for="facility-type">Type of facility *</label>
-            <input class="form-control" id="facility-type" name="facilityType" type="text" required>
+            <select class="form-select" id="facility-type" name="facilityType" required>
+                <option value="">Choose</option>
+                <c:forEach items="Cash Credit,Working Capital Demand Loan,Term Loan,Short Term Loan,Foreign Currency Loan,Corporate Loan,Line of Credit,Channel Financing,Letter of Credit,Bank Guarantee,Deferred Payment Guarantee,Bill Discounting,Project Finance" var="option"><option>${option}</option></c:forEach>
+            </select>
         </div>
         <div class="col-12 col-md-4">
             <label class="form-label" for="facility-purpose">Purpose</label>
@@ -81,8 +97,14 @@
             <input class="form-control" id="facility-defaults" name="defaultsCommitments" type="text">
         </div>
         <div class="col-12 col-md-4">
-            <label class="form-label" for="facility-security">Security</label>
-            <input class="form-control" id="facility-security" name="securityText" type="text">
+            <label class="form-label" for="facility-security-type">Security type</label>
+            <select class="form-select" id="facility-security-type" name="securityType">
+                <c:forEach items="${securityTypes}" var="option"><option><c:out value="${option}"/></option></c:forEach>
+            </select>
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label" for="facility-security">Security details</label>
+            <input class="form-control" id="facility-security" name="securityText" type="text" maxlength="400">
         </div>
         <div class="col-12 col-md-4">
             <button type="submit" class="btn btn-primary btn-bank-primary w-100">Add facility</button>

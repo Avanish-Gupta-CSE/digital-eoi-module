@@ -1,5 +1,6 @@
 package com.uco.eoi.report;
 
+import org.springframework.beans.factory.annotation.Value;
 import com.uco.eoi.auth.StaffPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,6 +28,9 @@ public class WorkflowController {
     private static final String SIGN_IN = "Sign in before you act on a report.";
 
     private final WorkflowService workflowService;
+
+    @Value("${eoi.finacle-enabled:false}")
+    private boolean finacleEnabled;
 
     public WorkflowController(WorkflowService workflowService) {
         this.workflowService = workflowService;
@@ -98,11 +102,32 @@ public class WorkflowController {
         return "redirect:/reports/" + id + "?workflow=reopened";
     }
 
+    /** The checker notes that the approved report has been sent to a lender. */
+    @PostMapping("/reports/{id}/dispatch")
+    public String dispatch(@PathVariable("id") long id,
+            @RequestParam(name = "lender", defaultValue = "") String lender,
+            @RequestParam(name = "mode", defaultValue = "") String mode,
+            @SessionAttribute(name = "staff", required = false) StaffPrincipal staff,
+            RedirectAttributes attributes) {
+        if (notChecker(staff)) {
+            return refused(id, staff == null ? SIGN_IN : CHECKER_ONLY, attributes);
+        }
+        try {
+            workflowService.dispatch(id, staff.empNo(), lender, mode);
+        } catch (IllegalStateException e) {
+            return refused(id, e.getMessage(), attributes);
+        }
+        return "redirect:/reports/" + id + "?workflow=dispatched";
+    }
+
     /** The maker pulls the Finacle figures into the report. */
     @PostMapping("/reports/{id}/sync-finacle")
     public String syncFinacle(@PathVariable("id") long id,
             @SessionAttribute(name = "staff", required = false) StaffPrincipal staff,
             RedirectAttributes attributes) {
+        if (!finacleEnabled) {
+            return refused(id, "Finacle is not connected. Enter the figures on the entry screen.", attributes);
+        }
         if (staff == null) {
             return refused(id, SIGN_IN, attributes);
         }

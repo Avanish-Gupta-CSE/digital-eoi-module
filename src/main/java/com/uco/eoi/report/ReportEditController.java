@@ -1,5 +1,6 @@
 package com.uco.eoi.report;
 
+import com.uco.eoi.common.Quarter;
 import com.uco.eoi.report.ReportView.*;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -39,13 +40,15 @@ public class ReportEditController {
     private final ReportService reportService;
     private final ReportWriteRepository writeRepository;
     private final ReportChildRepository childRepository;
+    private final ReportProgress progress;
 
     public ReportEditController(ReportService reportService,
             ReportWriteRepository writeRepository,
-            ReportChildRepository childRepository) {
+            ReportChildRepository childRepository, ReportProgress progress) {
         this.reportService = reportService;
         this.writeRepository = writeRepository;
         this.childRepository = childRepository;
+        this.progress = progress;
     }
 
     /** The entry screen of one report, with the values already in it. */
@@ -58,6 +61,7 @@ public class ReportEditController {
         model.addAttribute("view", view);
         model.addAttribute("form", writeRepository.loadForm(id));
         model.addAttribute("editChildren", childRepository.loadAll(id));
+        addScreenFacts(id, view, model);
         return "report-edit";
     }
 
@@ -74,6 +78,7 @@ public class ReportEditController {
         if (binding.hasErrors()) {
             model.addAttribute("view", view);
             model.addAttribute("editChildren", childRepository.loadAll(id));
+            addScreenFacts(id, view, model);
             return "report-edit";
         }
         writeRepository.updatePart1And2(id, form);
@@ -109,6 +114,15 @@ public class ReportEditController {
         response.setHeader("Content-Disposition",
                 "attachment; filename=\"annex-ii-report-" + id + ".csv\"");
         writeCsv(view, response.getWriter());
+    }
+
+    /** What the tabs, the progress bar and the pick lists of the entry screen need. */
+    private void addScreenFacts(long id, ReportView view, Model model) {
+        List<ReportProgress.Part> parts = progress.parts(id);
+        model.addAttribute("parts", parts);
+        model.addAttribute("percent", ReportProgress.percent(parts));
+        model.addAttribute("quarterLabel", Quarter.of(view.quarter()).label());
+        model.addAttribute("securityTypes", ReportExposureRepository.SECURITY_TYPES);
     }
 
     /** The three fields the bank asks for every time. The message says what to type. */
@@ -154,6 +168,31 @@ public class ReportEditController {
                     facility.outstandingText(), facility.repaymentTerms(), facility.defaults(),
                     String.join("; ", facility.securities())));
         }
+        out.println();
+        out.println(csvRow("Director / Partner", "Designation", "Net worth"));
+        view.directors().forEach(d -> out.println(csvRow(d.name(), d.designation(), d.netWorthText())));
+        out.println();
+        out.println(csvRow("Allied activities", String.join("; ", view.alliedActivities())));
+        out.println(csvRow("Other financing banks", String.join("; ", view.otherBanks())));
+        out.println();
+        out.println(csvRow("Sr", "Nature of derivative", "Notional", "Weighted maturity",
+                "Positive MTM", "NPA amount", "Restructured notional", "Reasons"));
+        view.derivatives().forEach(d -> out.println(csvRow(d.serialNo(), d.nature(), d.notionalText(),
+                d.maturityText(), d.positiveMtmText(), d.npaText(), d.restructuredText(), d.reasons())));
+        out.println();
+        out.println(csvRow("Currency", "Short-term long", "Short-term short", "Short-term net",
+                "Long-term long", "Long-term short", "Long-term net", "Overall net"));
+        view.currencyPositions().forEach(c -> out.println(csvRow(c.currency(), text(c.shortLong()),
+                text(c.shortShort()), text(c.shortNet()), text(c.longLong()), text(c.longShort()),
+                text(c.longNet()), text(c.overallNet()))));
+        out.println();
+        out.println(csvRow("Part VI item", "Grade"));
+        view.experience().forEach(e -> out.println(csvRow(e.itemCode(), e.grade())));
+    }
+
+    /** A net figure as plain digits; a leading minus is a number here, not a formula. */
+    private static String text(java.math.BigDecimal value) {
+        return value == null ? "" : value.toPlainString();
     }
 
     /** One line of the file. A cell with a comma, a quote or a line break is quoted. */
@@ -171,7 +210,8 @@ public class ReportEditController {
     private static String csvCell(String value) {
         String text = value == null ? "" : value;
         // A cell that starts like a formula is run by Excel when the maker opens the file.
-        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
+        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0
+                && !text.matches("-\\d+(\\.\\d+)?")) {
             text = "'" + text;
         }
         if (text.contains(",") || text.contains("\"") || text.contains("\n")) {

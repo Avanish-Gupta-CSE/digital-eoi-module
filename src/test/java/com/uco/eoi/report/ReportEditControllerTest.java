@@ -61,7 +61,8 @@ class ReportEditControllerTest {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(new ReportEditController(service, new ReportWriteRepository(jdbc),
                         new ReportChildRepository(jdbc, new ReportExposureRepository(jdbc),
-                                new ReportChildWriteRepository(jdbc))))
+                                new ReportChildWriteRepository(jdbc)),
+                        new ReportProgress(jdbc)))
                 .build();
     }
 

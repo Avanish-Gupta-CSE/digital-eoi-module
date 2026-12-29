@@ -34,8 +34,9 @@ document.addEventListener("DOMContentLoaded", function () {
         remarks.removeAttribute("aria-invalid");
     }
 
-    confirmSend(submitButton, "Submit this report for checking?");
-    confirmSend(approveButton, "Approve this report?");
+    confirmSend(submitButton, "Submit this report for checking? You will not be able to edit it until it is returned.");
+    const quarter = approveButton ? approveButton.getAttribute("data-quarter") : "";
+    confirmSend(approveButton, "Approve this report for " + quarter + "?");
 
     if (!returnForm || !remarks || !remarksError) {
         return;

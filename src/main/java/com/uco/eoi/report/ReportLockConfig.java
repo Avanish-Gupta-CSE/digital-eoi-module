@@ -17,6 +17,8 @@ public class ReportLockConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // Who may touch the report comes before whether its status allows a change.
+        registry.addInterceptor(new ReportAccessInterceptor(jdbc)).addPathPatterns("/reports/**");
         registry.addInterceptor(new ReportLockInterceptor(jdbc)).addPathPatterns(
                 "/reports/*/edit", "/reports/*/prefill",
                 "/reports/*/directors/**", "/reports/*/allied/**", "/reports/*/banks/**",

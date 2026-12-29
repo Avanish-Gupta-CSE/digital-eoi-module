@@ -27,6 +27,10 @@ VALUES
   (eoi_seq.NEXTVAL, 'Sample Chemicals Ltd', '4 Sample Road, Kolkata 700004', 'Private Limited Company', 'Chemical manufacturing', NULL, NULL, 'Sample Consortium B'),
   (eoi_seq.NEXTVAL, 'Sample Infra Corp', '5 Sample Road, Kolkata 700005', 'Public Limited Company', 'Infrastructure', NULL, NULL, 'Sample Consortium C');
 
+-- The branch that handles each borrower (the live value will come from Finacle).
+UPDATE eoi_borrower SET sol_id = '0101';
+UPDATE eoi_borrower SET sol_id = '0202' WHERE borrower_name IN ('Sample Chemicals Ltd', 'Sample Infra Corp');
+
 -- One report per borrower for Q3 FY2026-27 (Part II). The status drives the dashboard badge.
 INSERT INTO eoi_report
     (id, borrower_id, report_quarter, status, reported_on, irac_classification,

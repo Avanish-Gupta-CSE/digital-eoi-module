@@ -1,4 +1,4 @@
-<section class="report-part">
+<section class="report-part" id="view-part1">
     <h2 class="report-heading">Part I &mdash; Bio Data of the Company</h2>
 
     <dl class="report-list">
@@ -72,7 +72,7 @@
     </c:choose>
 </section>
 
-<section class="report-part">
+<section class="report-part" id="view-part2">
     <h2 class="report-heading">Part II &mdash; Major credit quality indicators</h2>
 
     <dl class="report-list">
@@ -95,7 +95,7 @@
     </dl>
 </section>
 
-<section class="report-part">
+<section class="report-part" id="view-part3">
     <h2 class="report-heading">Part III &mdash; Exposure Details other than Derivatives</h2>
 
     <c:choose>

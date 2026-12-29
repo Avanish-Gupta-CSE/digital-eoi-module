@@ -81,7 +81,16 @@ public class ReportChildController {
             @RequestParam Map<String, String> p) {
         exposureRepository.insertFacility(id, p.get("facilityType"), p.get("purpose"),
                 p.get("facilityDate"), p.get("sanctionedAmount"), p.get("balanceOutstanding"),
-                p.get("repaymentTerms"), p.get("defaultsCommitments"), p.get("securityText"));
+                p.get("repaymentTerms"), p.get("defaultsCommitments"),
+                securityText(p.get("securityType"), p.get("securityText")));
+        return backToEdit(id);
+    }
+
+    /** Part III.VII: adds one more security to a facility. */
+    @PostMapping("/reports/{id}/facilities/{rowId}/securities")
+    public String addSecurity(@PathVariable("id") long id,
+            @PathVariable("rowId") long rowId, @RequestParam Map<String, String> p) {
+        exposureRepository.insertSecurity(id, rowId, p.get("securityType"), p.get("securityText"));
         return backToEdit(id);
     }
 
@@ -126,6 +135,11 @@ public class ReportChildController {
             @PathVariable("rowId") long rowId) {
         exposureRepository.deleteCurrency(id, rowId);
         return backToEdit(id);
+    }
+
+    /** An empty security box stays empty; a typed one carries its type. */
+    private static String securityText(String type, String text) {
+        return text == null || text.isBlank() ? text : ReportExposureRepository.securityEntry(type, text);
     }
 
     /** A typed whole number; an empty box counts as zero. */
