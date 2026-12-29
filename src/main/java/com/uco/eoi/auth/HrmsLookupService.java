@@ -2,6 +2,7 @@ package com.uco.eoi.auth;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -17,11 +18,14 @@ import org.springframework.stereotype.Service;
 @Service
 public class HrmsLookupService {
 
-    /** The scales that belong to a checker. Every other scale is a maker. */
-    private static final List<String> CHECKER_SCALES = List.of("IV", "V", "VI", "VII");
+    /** Scale 1 to 3 make; scale 4 and above check. The scale may come as a digit or a roman numeral. */
+    private static final int FIRST_CHECKER_SCALE = 4;
 
-    /** The SOL ids that belong to a checker, whatever the scale says. */
-    private static final List<String> CHECKER_SOL_IDS = List.of("7115", "7103");
+    /** The module is for branches only: a SOL id of 7000 or more is a zonal or head office. */
+    private static final int FIRST_NON_BRANCH_SOL = 7000;
+
+    private static final Map<String, Integer> ROMAN_SCALES = Map.of(
+            "I", 1, "II", 2, "III", 3, "IV", 4, "V", 5, "VI", 6, "VII", 7);
 
     private final JdbcTemplate jdbc;
     private final String schema;
@@ -74,13 +78,36 @@ public class HrmsLookupService {
                 roleFor(scaleCode, solId));
     }
 
-    /** A checker scale or a checker SOL id means checker; everything else is a maker. */
+    /**
+     * The role of the officer, or null when the officer may not use the module.
+     *
+     * Only branch officers (SOL id below 7000) with a scale of 1 or more may sign in.
+     * Scale 1 to 3 is a maker, scale 4 and above is a checker. A blank or unreadable
+     * scale or SOL id gets no access.
+     */
     public String roleFor(String scaleCode, String solId) {
-        String scale = scaleCode == null ? "" : scaleCode.trim().toUpperCase(Locale.ROOT);
-        String sol = solId == null ? "" : solId.trim();
-        if (CHECKER_SCALES.contains(scale) || CHECKER_SOL_IDS.contains(sol)) {
-            return StaffPrincipal.CHECKER;
+        if (!isBranchSol(solId)) {
+            return null;
         }
-        return StaffPrincipal.MAKER;
+        int scale = scaleNumber(scaleCode);
+        if (scale < 1) {
+            return null;
+        }
+        return scale >= FIRST_CHECKER_SCALE ? StaffPrincipal.CHECKER : StaffPrincipal.MAKER;
+    }
+
+    /** True for a numeric SOL id below 7000. */
+    private static boolean isBranchSol(String solId) {
+        String sol = solId == null ? "" : solId.trim();
+        return sol.matches("\\d{1,4}") && Integer.parseInt(sol) < FIRST_NON_BRANCH_SOL;
+    }
+
+    /** The scale as a number, 0 when it is blank or not understood. */
+    private static int scaleNumber(String scaleCode) {
+        String scale = scaleCode == null ? "" : scaleCode.trim().toUpperCase(Locale.ROOT);
+        if (scale.matches("\\d{1,2}")) {
+            return Integer.parseInt(scale);
+        }
+        return ROMAN_SCALES.getOrDefault(scale, 0);
     }
 }

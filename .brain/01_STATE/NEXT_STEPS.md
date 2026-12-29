@@ -33,6 +33,8 @@ Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were
 
 > **Before building further, get the bank's answers in `OPEN_POINTS.md` (blockers: 1, 2, 3, 4, 6, 8, 10, 11, 13, 23).**
 
+> **Owner rule received 2026-12-29 (Decision 022):** branch SOL below 7000 only; scale 1-3 maker, 4+ checker. **Still needed:** the SOL/branch validity table (`del_flg='N'` or `status_flag='V'`): table name, schema and column holding the SOL id. Dev stand-in is still always CHECKER, so a maker cannot be tested on h2.
+
 ## Review gaps still open (found 2026-11-28, not fixed: they need an owner or bank decision)
 1. **No row-level access control:** any signed-in officer sees and edits every borrower's report. UcoRealtyStaff scopes by SOL/zone; the EoI scoping rule (branch, zone, head office) is not defined.
 2. ~~No re-open path~~ Done 2026-11-28: checker-only audited re-open (see above). Owner to confirm the same-officer rule.

@@ -281,3 +281,13 @@
 * **Decision:** Add `.opencode/guardrails/security-and-integrity.md` (ten rules with copyable repo examples and four required negative tests), `.opencode/patterns/`, `.opencode/LESSONS.md`; extend `scripts/check-guardrails.sh` and add `GuardrailsTest`; builders report a `SECURITY` line; the TL fills a role/status/owner/token table per endpoint; the PO lists who/status/negative cases per REQ; tasks are cut to one endpoint; a stronger-model review precedes merges touching auth, workflow or SQL. Same block added to `AGENTS.md`, `GEMINI.md`, `CLAUDE.md`.
 * **Consequences / Rationale:** Cheap models follow patterns and obey machines, so quality is enforced by CI rather than by model skill. Cost: some grep false positives (fail only on unambiguous patterns), slightly slower tasks. No new dependency.
 * **Status:** In Force.
+
+---
+
+### Decision 022: Who may sign in, and as which role (owner's rule)
+* **Date:** 2026-12-29
+* **Context:** The role rule was copied from the realty project (scale IV-VII or SOL 7115/7103 = checker) and was a guess. The owner gave the rule.
+* **Decision:** Only branch officers sign in: SOL id numeric and below 7000. Scale 1-3 (digit or roman) = maker; scale 4 and above = checker. Blank, 0 or unreadable scale, or a SOL id of 7000 or more, gets no access (blank scale: no access follows the realty project's RoleResolver). SOL 7115/7103 no longer make a checker. The dev stand-in officer (h2, no HRMS) is unchanged.
+* **Consequences / Rationale:** DIT and zonal staff cannot use UAT/production through HRMS. Not done: the SOL/branch validity check (`del_flg = 'N'` on a SOL table, or `status_flag = 'V'` on `branch_master`); neither table exists in this project or in uco-realty-v3 (realty uses only the HRMS tables), so the table name and schema are needed.
+* **Status:** In Force.
+

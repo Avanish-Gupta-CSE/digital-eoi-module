@@ -2,6 +2,10 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-29 — Sign-in rule from the owner (Decision 022)
+
+Checked uco-realty-v3: it has no `sol` or `branch_master` table (only HRMS `employee_contact_details` / `employee_tenure` with `STATUS_FLAG='V'`); its scale rule is 1-3 maker, 4+ checker, blank = no access. Implemented in `HrmsLookupService.roleFor`: SOL numeric and below 7000, scale 1-3 maker, 4+ checker (digit or roman), otherwise null; `AuthController` refuses a null role on `/entry` and `/login` with a plain message. Removed the SOL 7115/7103 checker rule. 21 new tests, 84 total, guardrails ok. Not done: SOL validity table check (needs table name). Dev stand-in untouched.
+
 ## 2026-12-01 — BRD and RBI circular re-read, open points written
 
 Re-read `BRD.pdf` (two letters of 21.08.2026 and 19.11.2026 plus Annex II) and `RBI_Circular.pdf` (paras 121, 127-129, 146, Annexes I-III). Wrote `01_STATE/OPEN_POINTS.md`: what the documents say, what we understand we must build, 29 questions grouped by who answers (business owner, DIT/Finacle/Treasury/Security) with priority and the default we assume. New findings: para 146 is a second trigger for Annex II; Annex III is half-yearly and outside Finacle; the RBI Part VI form and its grading table are numbered differently (where is derivatives conduct rated); the rubric scan is cut off at "Tract Record". No code changed. Proceeding is on hold until the blocker questions are answered.
