@@ -1,10 +1,17 @@
 <%@ page contentType="text/html;charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
-<c:set var="makerCanAct" value="${view.status() == 'DRAFT' or view.status() == 'DUE' or view.status() == 'RETURNED' or view.status() == 'OVERDUE'}"/>
-<c:set var="checkerCanAct" value="${view.status() == 'SUBMITTED'}"/>
+<c:set var="makerCanAct" value="${isMaker and editableStatus}"/>
+<c:set var="checkerCanAct" value="${view.status() == 'SUBMITTED' and isChecker and submittedBy != sessionScope.staff.empNo()}"/>
 
-<c:set var="checkerCanReopen" value="${view.status() == 'APPROVED' and sessionScope.staff != null and sessionScope.staff.isChecker()}"/>
+<c:set var="checkerCanReopen" value="${view.status() == 'APPROVED' and isChecker and submittedBy != sessionScope.staff.empNo()}"/>
+
+<c:if test="${view.status() == 'SUBMITTED' and isChecker and submittedBy == sessionScope.staff.empNo()}">
+    <p class="alert alert-warning" role="status">You prepared this report. A different officer must check it.</p>
+</c:if>
+<c:if test="${not (makerCanAct or checkerCanAct or checkerCanReopen)}">
+    <p class="alert alert-secondary" role="status">You can view this report but cannot change it.</p>
+</c:if>
 
 <c:if test="${checkerCanReopen}">
     <section class="data-card workflow-card">
@@ -49,7 +56,7 @@
                     <div class="workflow-actions">
                         <form method="post" action="${pageContext.request.contextPath}/reports/${view.reportId()}/approve">
                             <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
-                            <button type="submit" class="btn-bank-primary" id="approve-button">Approve</button>
+                            <button type="submit" class="btn-bank-primary" id="approve-button" data-quarter="<c:out value='${view.quarter()}'/>">Approve</button>
                         </form>
                     </div>
                     <form method="post" id="return-form" action="${pageContext.request.contextPath}/reports/${view.reportId()}/return">
@@ -93,7 +100,7 @@
                     <c:forEach items="${history}" var="entry">
                         <tr>
                             <td><c:out value="${entry.action()}"/></td>
-                            <td><c:out value="${entry.actorId()}"/></td>
+                            <td><c:out value="${officerNames[entry.actorId()]}"/> (<c:out value="${entry.actorId()}"/>)</td>
                             <td><c:out value="${entry.actorRole()}"/></td>
                             <td><c:out value="${entry.remarks()}"/></td>
                             <td><c:out value="${entry.createdAtText()}"/></td>

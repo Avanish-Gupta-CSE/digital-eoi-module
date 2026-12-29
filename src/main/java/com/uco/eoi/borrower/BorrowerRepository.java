@@ -26,6 +26,7 @@ public class BorrowerRepository {
               JOIN eoi_borrower b ON b.id = r.borrower_id
               LEFT JOIN eoi_facility f ON f.report_id = r.id
              WHERE r.report_quarter = ?
+               AND b.sol_id = ?
              GROUP BY r.id, b.id, b.borrower_name, b.consortium_name, r.status
              ORDER BY b.borrower_name
             """;
@@ -36,7 +37,7 @@ public class BorrowerRepository {
         this.jdbc = jdbc;
     }
 
-    public List<Borrower> findByQuarter(String quarter) {
+    public List<Borrower> findByQuarter(String quarter, String solId) {
         return jdbc.query(FIND_BY_QUARTER, (rs, rowNumber) -> new Borrower(
                 rs.getLong("report_id"),
                 rs.getLong("borrower_id"),
@@ -44,6 +45,6 @@ public class BorrowerRepository {
                 rs.getString("consortium_name"),
                 rs.getBigDecimal("sanctioned_limit"),
                 rs.getBigDecimal("outstanding"),
-                rs.getString("status")), quarter);
+                rs.getString("status")), quarter, solId);
     }
 }

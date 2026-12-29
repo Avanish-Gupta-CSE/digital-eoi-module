@@ -1,5 +1,10 @@
 package com.uco.eoi.report;
 
+import com.uco.eoi.auth.HrmsLookupService;
+import com.uco.eoi.auth.StaffPrincipal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,9 +20,13 @@ public class ReportController {
     private final ReportService reportService;
     private final WorkflowService workflowService;
 
-    public ReportController(ReportService reportService, WorkflowService workflowService) {
+    private final HrmsLookupService hrms;
+
+    public ReportController(ReportService reportService, WorkflowService workflowService,
+            HrmsLookupService hrms) {
         this.reportService = reportService;
         this.workflowService = workflowService;
+        this.hrms = hrms;
     }
 
     @GetMapping("/reports/{id}")
@@ -27,7 +36,21 @@ public class ReportController {
             return "redirect:/dashboard?error=notfound";
         }
         model.addAttribute("view", view);
-        model.addAttribute("history", workflowService.history(id));
+        List<WorkflowService.AuditEntry> history = workflowService.history(id);
+        model.addAttribute("history", history);
+        model.addAttribute("officerNames", namesOf(history));
         return "report";
+    }
+
+    /** Employee number to name, for the history. A number HRMS does not know stays a number. */
+    private Map<String, String> namesOf(List<WorkflowService.AuditEntry> history) {
+        Map<String, String> names = new HashMap<>();
+        for (WorkflowService.AuditEntry entry : history) {
+            names.computeIfAbsent(entry.actorId(), empNo -> {
+                StaffPrincipal officer = hrms.findByEmployeeNumber(empNo);
+                return officer == null ? empNo : officer.name();
+            });
+        }
+        return names;
     }
 }

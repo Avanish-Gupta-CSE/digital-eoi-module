@@ -18,6 +18,7 @@ CREATE TABLE eoi_borrower (
     group_affiliation      VARCHAR(200),
     associate_concerns     VARCHAR(500),
     consortium_name        VARCHAR(150)   NOT NULL,
+    sol_id                 VARCHAR(4),
     CONSTRAINT pk_eoi_borrower PRIMARY KEY (id)
 );
 

@@ -2,6 +2,10 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-29 — PRs #34 and #35 merged; documented gaps built (REQ-002, REQ-003)
+
+Merged both PRs to `main` at the owner's instruction. On `feat/end-to-end-gaps`: `ReportAccessInterceptor` (own branch only; only a maker edits, prefills, syncs, submits), dashboard filtered by the officer's SOL (`eoi_borrower.sol_id`, mock values in h2-init; live value must come from Finacle), `ReportEditAuditFilter` (every successful edit writes an `EDIT` audit row in the same transaction; a failed one rolls back), `eoi_audit_log.sol_id`, officer names and submitted-by line, self-check message, read-only banner, REQ-003 confirmation and success wording, sign-in/out logging, h2 `auth-required=true`. `EndToEndTest` added; 94 tests, guardrails ok; checked live on h2. Oracle scripts changed (01, 02, new 04) and **not run**. Needed from MHRMS_DBA: only `branch_master` (already used).
+
 ## 2026-12-29 — branch_master check and local bank-table mocks
 
 Owner: `sol` and `branch_master` are in `MHRMS_DBA`; mock them for local testing. Added mock `HRMS_DBA.employee_contact_details`, `employee_tenure` and `MHRMS_DBA.branch_master` (with 7 invented officers) to `db/h2-init.sql`; h2 profile now reads them. `HrmsLookupService` refuses a branch without `STATUS_FLAG='V'`. Removed `AuthController.devStaff` (any unknown number used to become a checker). Local Docker Oracle: new `03_CREATE_BRANCH_MASTER_MOCK.sql` + `dev-start.sh` step, **not run** (container down). 92 tests, guardrails ok; checked live on h2: maker/checker logins, refusals, maker cannot approve.

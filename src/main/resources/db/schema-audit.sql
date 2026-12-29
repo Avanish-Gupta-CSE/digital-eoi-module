@@ -11,6 +11,7 @@ CREATE TABLE eoi_audit_log (
     action      VARCHAR(30)    NOT NULL,
     actor_id    VARCHAR(50)    NOT NULL,
     actor_role  VARCHAR(30)    NOT NULL,
+    sol_id      VARCHAR(4),
     remarks     VARCHAR(500),
     created_at  TIMESTAMP      NOT NULL,
     CONSTRAINT pk_eoi_audit_log PRIMARY KEY (id),

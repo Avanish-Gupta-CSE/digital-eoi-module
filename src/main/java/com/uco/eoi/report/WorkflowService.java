@@ -53,8 +53,9 @@ public class WorkflowService {
 
     private static final String INSERT_AUDIT =
             "INSERT INTO eoi_audit_log (id, report_id, action, actor_id, actor_role, "
-                    + "remarks, created_at) "
-                    + "VALUES (eoi_seq.NEXTVAL, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
+                    + "remarks, sol_id, created_at) "
+                    + "SELECT eoi_seq.NEXTVAL, r.id, ?, ?, ?, ?, b.sol_id, CURRENT_TIMESTAMP "
+                    + "FROM eoi_report r JOIN eoi_borrower b ON b.id = r.borrower_id WHERE r.id = ?";
 
     private static final String FIND_AUDIT =
             "SELECT action, actor_id, actor_role, remarks, created_at "
@@ -140,6 +141,11 @@ public class WorkflowService {
                 "Finacle data pulled for this report.");
     }
 
+    /** One audit row for a change to the figures, naming the screen action that made it. */
+    public void recordEdit(long reportId, String actorId, String what) {
+        writeAudit(reportId, "EDIT", actorId, ROLE_MAKER, what);
+    }
+
     /** The history of one report, oldest event first. */
     public List<AuditEntry> history(long reportId) {
         return jdbc.query(FIND_AUDIT, (rs, rowNumber) -> new AuditEntry(
@@ -165,7 +171,7 @@ public class WorkflowService {
     /** One audit row: what happened, who did it, in which role, with what reason. */
     private void writeAudit(long reportId, String action, String actorId, String role,
             String remarks) {
-        jdbc.update(INSERT_AUDIT, reportId, action, actorId, role, remarks);
+        jdbc.update(INSERT_AUDIT, action, actorId, role, remarks, reportId);
     }
 
     /** The officer who prepared the report, or null when nobody has prepared it yet. */

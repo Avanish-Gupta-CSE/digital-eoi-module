@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,6 +24,8 @@ public class AuthController {
 
     /** The session attribute that holds the signed-in officer. */
     public static final String STAFF = "staff";
+
+    private static final Logger LOG = LoggerFactory.getLogger(AuthController.class);
 
     private static final String NO_ACCESS = "This module is for branch officers (SOL id below 7000) "
             + "in scale 1 or above, at an active branch. Your posting does not qualify.";
@@ -67,6 +71,7 @@ public class AuthController {
             return "redirect:/login?error=sso";
         }
         if (staff.role() == null) {
+            LOG.warn("Sign-in refused, posting does not qualify: emp {}", safe(staff.empNo()));
             return "redirect:/login?error=access";
         }
         signIn(request, staff);
@@ -78,6 +83,8 @@ public class AuthController {
         request.getSession(true);
         request.changeSessionId();
         request.getSession().setAttribute(STAFF, staff);
+        LOG.info("Signed in: emp {} sol {} role {}", safe(staff.empNo()), safe(staff.solId()),
+                staff.role());
     }
 
     /** Reads the officer out of the decrypted token, or null when HRMS has no row. */
@@ -142,6 +149,7 @@ public class AuthController {
         }
         if (!sameText(testOtp, otp == null ? "" : otp.trim())) {
             throttle.recordFailure(address);
+            LOG.warn("Sign-in refused, wrong one-time password: emp {}", safe(empNo));
             model.addAttribute("errorMessage",
                     "The one-time password is not correct. Check the number and try again.");
             return "login";
@@ -154,6 +162,7 @@ public class AuthController {
             return "login";
         }
         if (staff.role() == null) {
+            LOG.warn("Sign-in refused, posting does not qualify: emp {}", safe(staff.empNo()));
             model.addAttribute("errorMessage", NO_ACCESS);
             return "login";
         }
@@ -173,7 +182,15 @@ public class AuthController {
      */
     @PostMapping("/logout")
     public String logout(HttpSession session) {
+        if (session.getAttribute(STAFF) instanceof StaffPrincipal staff) {
+            LOG.info("Signed out: emp {}", safe(staff.empNo()));
+        }
         session.invalidate();
         return "redirect:/login";
+    }
+
+    /** Typed text goes to the log only as letters and digits, so it cannot forge a line. */
+    private static String safe(String text) {
+        return text != null && text.trim().matches("[A-Za-z0-9]{1,10}") ? text.trim() : "?";
     }
 }

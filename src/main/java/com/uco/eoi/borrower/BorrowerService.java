@@ -26,13 +26,13 @@ public class BorrowerService {
         this.threshold = threshold;
     }
 
-    public DashboardView dashboard(String quarter) {
+    public DashboardView dashboard(String quarter, String solId) {
         List<BorrowerRow> rows = new ArrayList<>();
         int due = 0;
         int submitted = 0;
         int overdue = 0;
 
-        for (Borrower borrower : repository.findByQuarter(quarter)) {
+        for (Borrower borrower : repository.findByQuarter(quarter, solId)) {
             if (borrower.sanctionedLimit().compareTo(threshold) < 0) {
                 continue;
             }

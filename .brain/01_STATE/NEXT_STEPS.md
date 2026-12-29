@@ -35,10 +35,15 @@ Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were
 
 > **Owner rule received 2026-12-29 (Decision 022):** branch SOL below 7000 only; scale 1-3 maker, 4+ checker. Branch check built on `MHRMS_DBA.branch_master` (`STATUS_FLAG='V'`), mocked for h2; dev stand-in removed (test logins: maker 100001/100002, checker 200001/200002, OTP 123456). **Still to do:** run `scripts/dev-start.sh` once with Docker Oracle up (branch_master mock step untested; the Docker HRMS test employees must sit at a mocked SOL), and confirm the schema spelling `MHRMS_DBA` against UAT.
 
+## Left after 2026-12-29
+**Waiting on the bank** (see `OPEN_POINTS.md`): live Finacle adapter and source of `eoi_borrower.sol_id`; quarterly scheduler and alerts; sending to lenders; an HO/zonal read-only viewer (REQ-003 wants one, but the owner's sign-in rule allows only SOL below 7000).
+**Not built yet, no bank answer needed:** part tabs with completeness on the entry screen; marking Finacle-synced values and keeping typed values on sync; the sync/prefill/save success wording of REQ-002.
+**Not run:** Oracle scripts (`01`, `02`, `03`, `04`); for an old local schema use `scripts/dev-start.sh --reset`.
+
 ## Review gaps still open (found 2026-11-28, not fixed: they need an owner or bank decision)
-1. **No row-level access control:** any signed-in officer sees and edits every borrower's report. UcoRealtyStaff scopes by SOL/zone; the EoI scoping rule (branch, zone, head office) is not defined.
+1. ~~No row-level access control~~ Built 2026-12-29 (own branch only). Was: any signed-in officer sees and edits every borrower's report. UcoRealtyStaff scopes by SOL/zone; the EoI scoping rule (branch, zone, head office) is not defined.
 2. ~~No re-open path~~ Done 2026-11-28: checker-only audited re-open (see above). Owner to confirm the same-officer rule.
-3. **No audit rows for edits or child add/delete:** only submit/approve/return/sync reach `eoi_audit_log`, but STANDING_DECISIONS asks for every edit. Add audit writes.
+3. ~~No audit rows for edits~~ Built 2026-12-29. Was: only submit/approve/return/sync reach `eoi_audit_log`, but STANDING_DECISIONS asks for every edit. Add audit writes.
 4. ~~Dev stand-in officer is always CHECKER~~ Removed 2026-12-29. Still open: `DEV_LOGIN_ENABLED` plus test OTP `123456` must be off before the audit build.
 5. **Numeric inputs** (Part VI rubric, derivatives) go through `Double.parseDouble` with no range check.
 6. The nav shows a fake "Credit Officer / Maker" and a `DEV` chip when auth is off or on UAT; make the environment chip a property.
