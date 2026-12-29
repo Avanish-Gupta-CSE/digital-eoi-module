@@ -2,6 +2,10 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-29 — Application completed without Finacle; new look
+
+Maker adds a borrower or starts the quarter (with prefill from the last approved report); every figure is typed; "Sync from Finacle" hidden behind `eoi.finacle-enabled=false`. Security added one type at a time. Tabbed entry screen with completeness, due-date countdown (`eoi.due-days=30`), checker records dispatch, CSV covers all parts, two-step test login with one-click test users (h2 only), redesigned screens. A read-only DeepSeek review found 8 issues (Finacle sync reachable while off, quarter parameter, anchors, stale dispatch step and others); all fixed. 99 tests. Decision 023.
+
 ## 2026-12-29 — PRs #34 and #35 merged; documented gaps built (REQ-002, REQ-003)
 
 Merged both PRs to `main` at the owner's instruction. On `feat/end-to-end-gaps`: `ReportAccessInterceptor` (own branch only; only a maker edits, prefills, syncs, submits), dashboard filtered by the officer's SOL (`eoi_borrower.sol_id`, mock values in h2-init; live value must come from Finacle), `ReportEditAuditFilter` (every successful edit writes an `EDIT` audit row in the same transaction; a failed one rolls back), `eoi_audit_log.sol_id`, officer names and submitted-by line, self-check message, read-only banner, REQ-003 confirmation and success wording, sign-in/out logging, h2 `auth-required=true`. `EndToEndTest` added; 94 tests, guardrails ok; checked live on h2. Oracle scripts changed (01, 02, new 04) and **not run**. Needed from MHRMS_DBA: only `branch_master` (already used).

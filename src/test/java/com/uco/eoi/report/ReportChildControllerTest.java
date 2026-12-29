@@ -99,6 +99,7 @@ class ReportChildControllerTest {
                         .param("facilityDate", "01-07-2026")
                         .param("sanctionedAmount", "50000000")
                         .param("balanceOutstanding", "12000000")
+                        .param("securityType", "Primary")
                         .param("securityText", "Hypothecation of stock"))
                 .andExpect(redirectedUrl(editUrl()));
 
@@ -106,7 +107,7 @@ class ReportChildControllerTest {
                 + "WHERE report_id = ? AND facility_type = 'Cash Credit'", steelsReportId()))
                 .isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM eoi_facility_security "
-                + "WHERE security_description = 'Hypothecation of stock' AND facility_id IN "
+                + "WHERE security_description = 'Primary: Hypothecation of stock' AND facility_id IN "
                 + "(SELECT id FROM eoi_facility WHERE report_id = ?)", steelsReportId()))
                 .isEqualTo(1);
     }

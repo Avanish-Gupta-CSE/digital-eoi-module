@@ -8,5 +8,6 @@
 <script src="/assets/js/dashboard.js"></script>
 <script src="/assets/js/report-edit.js"></script>
 <script src="/assets/js/workflow.js?v=2"></script>
+<script src="/assets/js/login.js"></script>
 </body>
 </html>

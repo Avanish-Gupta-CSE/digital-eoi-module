@@ -7,31 +7,25 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
-    const saveButton = document.getElementById("save-draft-button");
-    const saveLabel = document.getElementById("save-button-label");
-    const spinner = document.getElementById("save-spinner");
     let dirty = false;
     let submitting = false;
 
-    form.addEventListener("input", function () {
-        dirty = true;
-    });
+    // The Part I and II boxes sit in two tabs and join the form by their form attribute.
+    function markDirty(event) {
+        if (event.target.form === form) {
+            dirty = true;
+        }
+    }
 
-    form.addEventListener("change", function () {
-        dirty = true;
-    });
+    document.addEventListener("input", markDirty);
+    document.addEventListener("change", markDirty);
 
     form.addEventListener("submit", function () {
         submitting = true;
-        if (saveButton) {
-            saveButton.disabled = true;
-        }
-        if (saveLabel) {
-            saveLabel.textContent = "Saving…";
-        }
-        if (spinner) {
-            spinner.classList.remove("d-none");
-        }
+        document.querySelectorAll(".save-button").forEach(function (button) {
+            button.disabled = true;
+            button.textContent = "Saving…";
+        });
     });
 
     window.addEventListener("beforeunload", function (event) {
@@ -41,6 +35,18 @@ document.addEventListener("DOMContentLoaded", function () {
         event.preventDefault();
         event.returnValue = "";
     });
+
+    // Come back to the same tab after a save or an add.
+    const tabKey = "eoi-tab" + window.location.pathname;
+    document.querySelectorAll("#part-tabs button").forEach(function (tab) {
+        tab.addEventListener("shown.bs.tab", function () {
+            window.sessionStorage.setItem(tabKey, tab.id);
+        });
+    });
+    const last = document.getElementById(window.sessionStorage.getItem(tabKey));
+    if (last && window.bootstrap) {
+        window.bootstrap.Tab.getOrCreateInstance(last).show();
+    }
 
     document.querySelectorAll(".child-delete-form").forEach(function (deleteForm) {
         deleteForm.addEventListener("submit", function (event) {

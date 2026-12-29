@@ -37,7 +37,9 @@ public class DashboardController {
             @SessionAttribute(name = "staff", required = false) StaffPrincipal staff,
             Model model) {
 
-        String selected = (quarter == null || quarter.isBlank()) ? defaultQuarter : quarter;
+        // Only a well-formed quarter code is looked up; anything else shows the current quarter.
+        String selected = quarter != null && quarter.matches("Q[1-4]FY\\d{4}") ? quarter : defaultQuarter;
+        model.addAttribute("isCurrentQuarter", selected.equals(defaultQuarter));
         DashboardView view = borrowerService.dashboard(selected, staff == null ? null : staff.solId());
         model.addAttribute("view", view);
         return "dashboard";

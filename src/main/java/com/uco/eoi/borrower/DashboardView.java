@@ -8,9 +8,25 @@ import java.util.List;
  */
 public record DashboardView(
         String quarter,
+        String quarterLabel,
+        String dueDateText,
+        long daysLeft,
         List<BorrowerRow> rows,
+        List<NotStarted> notStarted,
         int total,
         int dueCount,
+        int draftCount,
         int submittedCount,
+        int approvedCount,
+        int returnedCount,
         int overdueCount) {
+
+    /** Reports still to be approved, the ones the deadline is about. */
+    public int approvedPercent() {
+        return total == 0 ? 0 : approvedCount * 100 / total;
+    }
+
+    public int pendingCount() {
+        return total - approvedCount;
+    }
 }

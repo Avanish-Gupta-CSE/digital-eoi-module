@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +26,9 @@ public class AuthController {
 
     /** The session attribute that holds the signed-in officer. */
     public static final String STAFF = "staff";
+
+    @Value("${uco.sso.test-users:}")
+    private String testUserList = "";
 
     private static final Logger LOG = LoggerFactory.getLogger(AuthController.class);
 
@@ -102,6 +107,10 @@ public class AuthController {
     @GetMapping("/login")
     public String login(@RequestParam(name = "error", required = false) String error,
                         Model model) {
+        if (devLoginEnabled) {
+            model.addAttribute("testUsers", testUsers());
+            model.addAttribute("testOtp", testOtp);
+        }
         if ("access".equals(error)) {
             model.addAttribute("errorMessage", NO_ACCESS);
             return "login";
@@ -132,6 +141,10 @@ public class AuthController {
                         @RequestParam(name = "otp", required = false) String otp,
                         HttpServletRequest request,
                         Model model) {
+        if (devLoginEnabled) {
+            model.addAttribute("testUsers", testUsers());
+            model.addAttribute("testOtp", testOtp);
+        }
         if (!devLoginEnabled) {
             model.addAttribute("errorMessage",
                     "The dev OTP form is switched off on this server.");
@@ -187,6 +200,12 @@ public class AuthController {
         }
         session.invalidate();
         return "redirect:/login";
+    }
+
+    /** "100001:Maker,200001:Checker" from uco.sso.test-users, for the test login screen. */
+    private List<String[]> testUsers() {
+        return Arrays.stream(testUserList.split(",")).filter(entry -> entry.contains(":"))
+                .map(entry -> entry.trim().split(":", 2)).toList();
     }
 
     /** Typed text goes to the log only as letters and digits, so it cannot forge a line. */

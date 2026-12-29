@@ -10,7 +10,7 @@
         </a>
         <c:if test="${not hideStaff}">
         <div class="header-right">
-            <span class="env-chip">DEV</span>
+            <span class="env-chip">TEST</span>
             <c:choose>
                 <c:when test="${not empty sessionScope.staff}">
                     <span class="user-pill"><strong><c:out value="${sessionScope.staff.name}"/></strong></span>
@@ -35,6 +35,9 @@
 <nav class="app-nav" aria-label="Main">
     <div class="app-nav-inner">
         <a class="app-nav-link active" href="${pageContext.request.contextPath}/dashboard">Dashboard</a>
+        <c:if test="${sessionScope.staff.role() == 'MAKER'}">
+            <a class="app-nav-link" href="${pageContext.request.contextPath}/borrowers/new">Add borrower</a>
+        </c:if>
     </div>
 </nav>
 </c:if>

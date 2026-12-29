@@ -2,6 +2,8 @@ package com.uco.eoi.report;
 
 import com.uco.eoi.auth.HrmsLookupService;
 import com.uco.eoi.auth.StaffPrincipal;
+import com.uco.eoi.common.Quarter;
+import org.springframework.beans.factory.annotation.Value;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,12 +23,17 @@ public class ReportController {
     private final WorkflowService workflowService;
 
     private final HrmsLookupService hrms;
+    private final ReportProgress progress;
+    private final boolean finacleEnabled;
 
     public ReportController(ReportService reportService, WorkflowService workflowService,
-            HrmsLookupService hrms) {
+            HrmsLookupService hrms, ReportProgress progress,
+            @Value("${eoi.finacle-enabled:false}") boolean finacleEnabled) {
         this.reportService = reportService;
         this.workflowService = workflowService;
         this.hrms = hrms;
+        this.progress = progress;
+        this.finacleEnabled = finacleEnabled;
     }
 
     @GetMapping("/reports/{id}")
@@ -39,6 +46,12 @@ public class ReportController {
         List<WorkflowService.AuditEntry> history = workflowService.history(id);
         model.addAttribute("history", history);
         model.addAttribute("officerNames", namesOf(history));
+        List<ReportProgress.Part> parts = progress.parts(id);
+        model.addAttribute("parts", parts);
+        model.addAttribute("percent", ReportProgress.percent(parts));
+        model.addAttribute("quarterLabel", Quarter.of(view.quarter()).label());
+        model.addAttribute("finacleEnabled", finacleEnabled);
+        model.addAttribute("dispatchModes", WorkflowService.DISPATCH_MODES);
         return "report";
     }
 

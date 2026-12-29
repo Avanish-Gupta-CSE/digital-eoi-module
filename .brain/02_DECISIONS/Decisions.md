@@ -292,3 +292,10 @@
 * **Update 2026-12-29:** the branch must also be active: `MHRMS_DBA.branch_master` row for the SOL id with `STATUS_FLAG = 'V'` (columns in use: `SOL_ID`, `SOL_DESC`, `REGION_NAME`, `STATUS_FLAG`, given by the owner). Schema name is `uco.sso.branch-schema`. The `sol` table (`del_flg`) is not used or mocked: only its flag column is known. HRMS and branch_master are mocked in `db/h2-init.sql` (and `db_migrations/03_CREATE_BRANCH_MASTER_MOCK.sql` for local Docker Oracle). The dev stand-in officer is removed: an unknown number is refused.
 * **Status:** In Force.
 
+### Decision 023: Run without Finacle; assumptions to confirm with the bank (2026-12-29)
+The owner asked for a complete application with no Finacle link: Finacle-fed fields are maker-filled.
+Assumed by the developer, not confirmed by the bank: report due 30 days after quarter end (`eoi.due-days`);
+"security one at a time" read as one security type per entry (Primary, Collateral, Personal / Corporate
+Guarantee, Control over cash flow); IRAC, facility type, constitution and dispatch mode pick lists; dispatch is
+recorded by a checker and the module sends nothing; a borrower with no facility typed stays on the dashboard;
+one borrower name per branch.

@@ -1,4 +1,4 @@
-<section class="report-part">
+<section class="report-part" id="view-part4">
     <h2 class="report-heading">Part IV &mdash; Exposure Details, Derivatives Transactions</h2>
 
     <c:choose>
@@ -38,7 +38,7 @@
     </c:choose>
 </section>
 
-<section class="report-part">
+<section class="report-part" id="view-part5">
     <h2 class="report-heading">Part V &mdash; Un-hedged foreign currency exposures</h2>
 
     <c:choose>
@@ -80,7 +80,7 @@
     <p class="report-note">The consolidated position across all currencies needs FX rates and is not shown (Decision 018).</p>
 </section>
 
-<section class="report-part">
+<section class="report-part" id="view-part6">
     <h2 class="report-heading">Part VI &mdash; Experience with the borrower</h2>
 
     <h3 class="report-subheading">Experience</h3>

@@ -81,6 +81,88 @@ class EndToEndTest {
         }
     }
 
+    @Test
+    @DisplayName("a maker adds a borrower of their own branch; a checker cannot, and twice is refused")
+    void addBorrower() throws Exception {
+        String url = send(newBorrower("Sample Added Ltd"), "100001").getRedirectedUrl();
+        assertThat(url).matches("/reports/\\d+/edit\\?created=1");
+        long report = reportOf("Sample Added Ltd");
+        assertThat(audit(report)).containsExactly("CREATE:100001:0101:null");
+        for (String page : List.of("/reports/" + report, "/reports/" + report + "/edit", "/dashboard",
+                "/borrowers/new")) {
+            assertThat(send(get(page), "100001").getStatus()).isEqualTo(200);
+        }
+        assertThat(send(newBorrower("Sample Added Ltd"), "100001").getRedirectedUrl())
+                .isEqualTo("/borrowers/new?error=1");
+        assertThat(send(newBorrower("Sample Checker Ltd"), "200001").getRedirectedUrl())
+                .isEqualTo("/dashboard?error=notallowed");
+        assertThat(count("SELECT COUNT(*) FROM eoi_borrower WHERE borrower_name = 'Sample Checker Ltd'")).isZero();
+    }
+
+    @Test
+    @DisplayName("a borrower of another branch cannot be given a report")
+    void startReport_otherBranchRefused() throws Exception {
+        long borrower = jdbc.queryForObject(
+                "SELECT id FROM eoi_borrower WHERE borrower_name = 'Sample Chemicals Ltd'", Long.class);
+        assertThat(send(post("/borrowers/" + borrower + "/reports"), "100001").getRedirectedUrl())
+                .isEqualTo("/dashboard?error=notallowed");
+    }
+
+    @Test
+    @DisplayName("security is added one type at a time, only to a facility of the same report")
+    void securityByType() throws Exception {
+        send(newBorrower("Sample Security Ltd"), "100001");
+        long report = reportOf("Sample Security Ltd");
+        send(post("/reports/" + report + "/facilities/add").param("facilityType", "Term Loan"), "100001");
+        long facility = jdbc.queryForObject("SELECT id FROM eoi_facility WHERE report_id = ?", Long.class, report);
+        String url = "/reports/" + report + "/facilities/" + facility + "/securities";
+        send(post(url).param("securityType", "Collateral").param("securityText", "Land"), "100001");
+        send(post(url).param("securityType", "Anything").param("securityText", "Land"), "100001");
+        long other = reportOf("Sample Steels Ltd");
+        send(post("/reports/" + other + "/facilities/" + facility + "/securities")
+                .param("securityType", "Primary").param("securityText", "Stock"), "100001");
+        assertThat(jdbc.queryForList("SELECT security_description FROM eoi_facility_security "
+                + "WHERE facility_id = ?", String.class, facility)).containsExactly("Collateral: Land");
+    }
+
+    @Test
+    @DisplayName("only a checker records dispatch, and only for an approved report")
+    void dispatch() throws Exception {
+        send(newBorrower("Sample Dispatch Ltd"), "100001");
+        long report = reportOf("Sample Dispatch Ltd");
+        String url = "/reports/" + report + "/dispatch";
+        send(post(url).param("lender", "Other Bank").param("mode", "Email"), "200001");
+        send(post("/reports/" + report + "/submit"), "100001");
+        send(post("/reports/" + report + "/approve"), "200001");
+        send(post(url).param("lender", "Other Bank").param("mode", "Email"), "100001");
+        send(post(url).param("lender", "").param("mode", "Email"), "200001");
+        send(post(url).param("lender", "Other Bank").param("mode", "Pigeon"), "200001");
+        assertThat(count("SELECT COUNT(*) FROM eoi_audit_log WHERE action = 'DISPATCH' AND report_id = " + report)).isZero();
+        assertThat(send(post(url).param("lender", "Other Bank").param("mode", "Email"), "200001")
+                .getRedirectedUrl()).isEqualTo("/reports/" + report + "?workflow=dispatched");
+        assertThat(audit(report)).last().asString().startsWith("DISPATCH:200001");
+    }
+
+    @Test
+    @DisplayName("Finacle sync is refused while off, and a bad quarter does not break the dashboard")
+    void finacleOff_andBadQuarter() throws Exception {
+        send(newBorrower("Sample Sync Ltd"), "100001");
+        long report = reportOf("Sample Sync Ltd");
+        send(post("/reports/" + report + "/sync-finacle"), "100001");
+        assertThat(audit(report)).extracting(row -> row.split(":")[0]).containsExactly("CREATE");
+        assertThat(send(get("/dashboard").param("quarter", "x"), "100001").getStatus()).isEqualTo(200);
+    }
+
+    private MockHttpServletRequestBuilder newBorrower(String name) {
+        return post("/borrowers").param("name", name).param("address", "1 Test Road")
+                .param("constitution", "Partnership").param("mainActivity", "Trading")
+                .param("consortiumName", "Test consortium");
+    }
+
+    private int count(String sql) {
+        return jdbc.queryForObject(sql, Integer.class);
+    }
+
     private MockHttpSession session(String empNo) {
         MockHttpSession session = new MockHttpSession();
         session.setAttribute("staff", hrms.findByEmployeeNumber(empNo));

@@ -1,6 +1,8 @@
 # NEXT_STEPS
 
-Last updated: 2026-11-28
+Last updated: 2026-12-29
+
+**Next:** bank to confirm the assumptions in Decision 023; run the Oracle scripts once Docker is up (never run).
 
 ## Status
 

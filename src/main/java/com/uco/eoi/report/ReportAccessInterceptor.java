@@ -27,7 +27,7 @@ public class ReportAccessInterceptor implements HandlerInterceptor {
 
     /** What a checker may also open; everything else under a report belongs to the maker. */
     private static final List<String> NOT_MAKER_ONLY =
-            List.of("", "export.csv", "approve", "return", "reopen");
+            List.of("", "export.csv", "approve", "return", "reopen", "dispatch");
 
     private static final String FIND_SOL = "SELECT b.sol_id FROM eoi_report r "
             + "JOIN eoi_borrower b ON b.id = r.borrower_id WHERE r.id = ?";
