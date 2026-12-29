@@ -75,6 +75,18 @@ public class HrmsLookupService {
                 scale, contact.designation(), role);
     }
 
+    /** The name and region of a branch, for the profile card. */
+    public record Branch(String name, String region) {
+    }
+
+    /** The branch of this SOL id, or null when branch_master does not have it. */
+    public Branch branchOf(String solId) {
+        return jdbc.query("SELECT b.SOL_DESC, b.REGION_NAME "
+                + "FROM " + schemaOfBranches + ".branch_master b WHERE b.SOL_ID = ?",
+                (rs, row) -> new Branch(rs.getString(1), rs.getString(2)), solId)
+                .stream().findFirst().orElse(null);
+    }
+
     /** True when branch_master has this SOL id as a valid branch. */
     private boolean isActiveBranch(String solId) {
         String sql = "SELECT COUNT(*) "

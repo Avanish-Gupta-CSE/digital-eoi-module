@@ -13,14 +13,38 @@
             <span class="env-chip">TEST</span>
             <c:choose>
                 <c:when test="${not empty sessionScope.staff}">
-                    <span class="user-pill"><strong><c:out value="${sessionScope.staff.name}"/></strong></span>
-                    <span class="user-pill">EMP ID <strong><c:out value="${sessionScope.staff.empNo}"/></strong></span>
-                    <span class="user-pill">SOL ID <strong><c:out value="${sessionScope.staff.solId}"/></strong></span>
-                    <span class="user-pill user-pill-role"><c:out value="${sessionScope.staff.role}"/></span>
-                    <form method="post" action="${pageContext.request.contextPath}/logout" class="m-0">
-                        <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
-                        <button type="submit" class="signout-button">Sign out</button>
-                    </form>
+                    <div class="dropdown">
+                        <button type="button" class="profile-button" id="profile-button" data-bs-toggle="dropdown"
+                                data-bs-auto-close="outside" aria-expanded="false">
+                            <span class="profile-avatar" aria-hidden="true"><c:out value="${sessionScope.staff.initials()}"/></span>
+                            <span class="profile-who">
+                                <strong><c:out value="${sessionScope.staff.name}"/></strong>
+                                <small><c:out value="${sessionScope.staff.role}"/></small>
+                            </span>
+                            <span class="profile-caret" aria-hidden="true">&#9662;</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end profile-card" aria-labelledby="profile-button">
+                            <div class="profile-head">
+                                <span class="profile-avatar profile-avatar-lg" aria-hidden="true"><c:out value="${sessionScope.staff.initials()}"/></span>
+                                <div>
+                                    <p class="profile-name"><c:out value="${sessionScope.staff.name}"/></p>
+                                    <span class="profile-role"><c:out value="${sessionScope.staff.role}"/></span>
+                                </div>
+                            </div>
+                            <dl class="profile-facts">
+                                <dt>Employee ID</dt><dd><c:out value="${sessionScope.staff.empNo}"/></dd>
+                                <dt>Designation</dt><dd><c:out value="${sessionScope.staff.designation}"/></dd>
+                                <dt>Scale</dt><dd><c:out value="${sessionScope.staff.scaleCode}"/></dd>
+                                <dt>Branch</dt><dd><c:out value="${branch.name()}"/></dd>
+                                <dt>SOL ID</dt><dd><c:out value="${sessionScope.staff.solId}"/></dd>
+                                <dt>Region</dt><dd><c:out value="${branch.region()}"/></dd>
+                            </dl>
+                            <form method="post" action="${pageContext.request.contextPath}/logout" class="m-0">
+                                <input type="hidden" name="_csrf" value="<c:out value='${sessionScope._csrf}'/>">
+                                <button type="submit" class="signout-button profile-signout">Sign out</button>
+                            </form>
+                        </div>
+                    </div>
                 </c:when>
                 <c:otherwise>
                     <span class="user-pill"><strong>Credit Officer</strong></span>

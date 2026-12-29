@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 
-**Next:** bank to confirm the assumptions in Decision 023; run the Oracle scripts once Docker is up (never run).
+**Next:** bank to confirm the assumptions in Decision 023; run the Oracle scripts once Docker is up (never run). PR #37 awaits review and merge.
 
 ## Status
 

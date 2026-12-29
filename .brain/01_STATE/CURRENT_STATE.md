@@ -4,7 +4,7 @@ Last updated: 2026-12-29 (complete without Finacle, Decision 023)
 
 **New on `feat/end-to-end-gaps`:** `/borrowers/new`, start-quarter from the dashboard, tabbed entry screen with
 completeness, security by type, due-date countdown, dispatch record, full CSV, redesigned screens,
-two-step test login. Finacle sync hidden (`eoi.finacle-enabled=false`). Test count is 99.
+two-step test login, header profile card. Finacle sync hidden (`eoi.finacle-enabled=false`). Test count is 99.
 
 ## Project
 UCO Bank — Digital EoI (Exchange of Information) Module.

@@ -2,6 +2,10 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-29 — Header profile card
+
+The name, ID, SOL and role chips are now one profile menu at the right end, with designation, scale, branch name and region (`web/ProfileAdvice`, `HrmsLookupService.branchOf`). 99 tests and guardrails ok.
+
 ## 2026-12-29 — Application completed without Finacle; new look
 
 Maker adds a borrower or starts the quarter (with prefill from the last approved report); every figure is typed; "Sync from Finacle" hidden behind `eoi.finacle-enabled=false`. Security added one type at a time. Tabbed entry screen with completeness, due-date countdown (`eoi.due-days=30`), checker records dispatch, CSV covers all parts, two-step test login with one-click test users (h2 only), redesigned screens. A read-only DeepSeek review found 8 issues (Finacle sync reachable while off, quarter parameter, anchors, stale dispatch step and others); all fixed. 99 tests. Decision 023.
