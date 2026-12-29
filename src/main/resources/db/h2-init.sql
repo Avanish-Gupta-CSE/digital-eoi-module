@@ -178,3 +178,46 @@ SELECT eoi_seq.NEXTVAL, r.id, x.item_code, x.param_no, x.observed_value, x.grade
   JOIN eoi_borrower b ON b.borrower_name = 'Sample Steels Ltd'
   JOIN eoi_report r ON r.borrower_id = b.id
  WHERE r.report_quarter = 'Q3FY2627';
+
+-- ---------------------------------------------------------------------------
+-- MOCK BANK TABLES for a developer laptop only. UAT and production have the real
+-- HRMS_DBA and MHRMS_DBA tables; never create these there. All people are invented.
+-- ---------------------------------------------------------------------------
+CREATE SCHEMA IF NOT EXISTS HRMS_DBA;
+CREATE SCHEMA IF NOT EXISTS MHRMS_DBA;
+
+CREATE TABLE IF NOT EXISTS HRMS_DBA.employee_contact_details (
+    EMPNO          VARCHAR2(6)   NOT NULL PRIMARY KEY,
+    NAME           VARCHAR2(100) NOT NULL,
+    POSTING_SOL_ID VARCHAR2(4)   NOT NULL,
+    SCALE_CODE     VARCHAR2(2),
+    DESIG          VARCHAR2(100)
+);
+
+CREATE TABLE IF NOT EXISTS HRMS_DBA.employee_tenure (
+    EMPNO         VARCHAR2(6) NOT NULL,
+    SCALE_CODE    VARCHAR2(2),
+    EFF_FROM_DATE DATE,
+    EFF_TO_DATE   DATE,
+    STATUS_FLAG   CHAR(1) DEFAULT 'V'
+);
+
+CREATE TABLE IF NOT EXISTS MHRMS_DBA.branch_master (
+    SOL_ID      VARCHAR2(4)   NOT NULL PRIMARY KEY,
+    SOL_DESC    VARCHAR2(100),
+    REGION_NAME VARCHAR2(50),
+    STATUS_FLAG CHAR(1)
+);
+
+INSERT INTO MHRMS_DBA.branch_master (SOL_ID, SOL_DESC, REGION_NAME, STATUS_FLAG) VALUES ('0101', 'Test Main Branch', 'Kolkata', 'V');
+INSERT INTO MHRMS_DBA.branch_master (SOL_ID, SOL_DESC, REGION_NAME, STATUS_FLAG) VALUES ('0202', 'Test City Branch', 'Patna', 'V');
+INSERT INTO MHRMS_DBA.branch_master (SOL_ID, SOL_DESC, REGION_NAME, STATUS_FLAG) VALUES ('0303', 'Test Closed Branch', 'Patna', 'C');
+INSERT INTO MHRMS_DBA.branch_master (SOL_ID, SOL_DESC, REGION_NAME, STATUS_FLAG) VALUES ('7001', 'Test Zonal Office', 'Patna', 'V');
+
+INSERT INTO HRMS_DBA.employee_contact_details (EMPNO, NAME, POSTING_SOL_ID, SCALE_CODE, DESIG) VALUES ('100001', 'Test Maker One', '0101', '2', 'Manager');
+INSERT INTO HRMS_DBA.employee_contact_details (EMPNO, NAME, POSTING_SOL_ID, SCALE_CODE, DESIG) VALUES ('100002', 'Test Maker Two', '0202', '3', 'Senior Manager');
+INSERT INTO HRMS_DBA.employee_contact_details (EMPNO, NAME, POSTING_SOL_ID, SCALE_CODE, DESIG) VALUES ('200001', 'Test Checker One', '0101', '4', 'Chief Manager');
+INSERT INTO HRMS_DBA.employee_contact_details (EMPNO, NAME, POSTING_SOL_ID, SCALE_CODE, DESIG) VALUES ('200002', 'Test Checker Two', '0202', '5', 'Assistant General Manager');
+INSERT INTO HRMS_DBA.employee_contact_details (EMPNO, NAME, POSTING_SOL_ID, SCALE_CODE, DESIG) VALUES ('300001', 'Test Zonal Officer', '7001', '5', 'Assistant General Manager');
+INSERT INTO HRMS_DBA.employee_contact_details (EMPNO, NAME, POSTING_SOL_ID, SCALE_CODE, DESIG) VALUES ('300002', 'Test Closed Branch Officer', '0303', '2', 'Manager');
+INSERT INTO HRMS_DBA.employee_contact_details (EMPNO, NAME, POSTING_SOL_ID, SCALE_CODE, DESIG) VALUES ('300003', 'Test No Scale', '0101', NULL, 'Clerk');

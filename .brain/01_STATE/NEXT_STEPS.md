@@ -28,11 +28,18 @@ Last updated: 2026-11-28
 | #5 ₹5 crore threshold | `eoi.borrower-threshold-amount` | confirming the population rule |
 | #6 Non-Finacle data | maker entry forms now exist | external sources if preferred |
 
+## Next for the agent team
+Dry run done 2026-11-28 (see SESSION_LOG): gates and role/status/audit/CSRF were right; reporting and scope rules tightened. Re-run once on a paid-plan model to confirm the `SECURITY` block now appears. Re-open was then built here by hand (`POST /reports/{id}/reopen`, checker only, APPROVED to RETURNED, reason 10-500 characters, audit `REOPEN`; the preparer may not re-open, same rule as approve). That choice is a working default: **owner to confirm**. The nobody-signed-in fail-open is closed (2026-11-28): all five workflow POSTs refuse when no officer is signed in, so on the h2 profile a developer signs in through dev login (`uco.sso.dev-login-enabled`) to approve, return, re-open, submit or sync.
+
+> **Before building further, get the bank's answers in `OPEN_POINTS.md` (blockers: 1, 2, 3, 4, 6, 8, 10, 11, 13, 23).**
+
+> **Owner rule received 2026-12-29 (Decision 022):** branch SOL below 7000 only; scale 1-3 maker, 4+ checker. Branch check built on `MHRMS_DBA.branch_master` (`STATUS_FLAG='V'`), mocked for h2; dev stand-in removed (test logins: maker 100001/100002, checker 200001/200002, OTP 123456). **Still to do:** run `scripts/dev-start.sh` once with Docker Oracle up (branch_master mock step untested; the Docker HRMS test employees must sit at a mocked SOL), and confirm the schema spelling `MHRMS_DBA` against UAT.
+
 ## Review gaps still open (found 2026-11-28, not fixed: they need an owner or bank decision)
 1. **No row-level access control:** any signed-in officer sees and edits every borrower's report. UcoRealtyStaff scopes by SOL/zone; the EoI scoping rule (branch, zone, head office) is not defined.
-2. **No re-open path** for an APPROVED report that has an error (it is now locked). Needs a bank-defined, audited "re-open" action and a rule for who may do it.
+2. ~~No re-open path~~ Done 2026-11-28: checker-only audited re-open (see above). Owner to confirm the same-officer rule.
 3. **No audit rows for edits or child add/delete:** only submit/approve/return/sync reach `eoi_audit_log`, but STANDING_DECISIONS asks for every edit. Add audit writes.
-4. **Dev stand-in officer is always CHECKER** (`AuthController.devStaff`), and `DEV_LOGIN_ENABLED` plus test OTP `123456` must be removed before the audit build (secure-coding order, point 8).
+4. ~~Dev stand-in officer is always CHECKER~~ Removed 2026-12-29. Still open: `DEV_LOGIN_ENABLED` plus test OTP `123456` must be off before the audit build.
 5. **Numeric inputs** (Part VI rubric, derivatives) go through `Double.parseDouble` with no range check.
 6. The nav shows a fake "Credit Officer / Maker" and a `DEV` chip when auth is off or on UAT; make the environment chip a property.
 7. Login attempts and logout are not logged (UcoRealtyStaff logs both); no log-folder policy.

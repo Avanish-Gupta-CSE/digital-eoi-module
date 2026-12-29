@@ -2,6 +2,7 @@ package com.uco.eoi.auth;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -9,27 +10,34 @@ import org.springframework.stereotype.Service;
 /**
  * Reads the officer's details from the bank's HRMS schema.
  *
- * Two tables are used: employee_contact_details for the name and the post,
- * employee_tenure for the scale code that is valid today. The schema name comes
- * from the property uco.sso.hrms-schema; when it is empty the lookup returns
- * null, because a laptop has no HRMS.
+ * Three tables are used: employee_contact_details for the name and the post,
+ * employee_tenure for the scale code that is valid today, and branch_master for
+ * whether the officer's branch is active (STATUS_FLAG 'V'). The schema names come
+ * from uco.sso.hrms-schema and uco.sso.branch-schema. An empty HRMS schema means
+ * there is no HRMS, and the lookup returns null.
  */
 @Service
 public class HrmsLookupService {
 
-    /** The scales that belong to a checker. Every other scale is a maker. */
-    private static final List<String> CHECKER_SCALES = List.of("IV", "V", "VI", "VII");
+    /** Scale 1 to 3 make; scale 4 and above check. The scale may come as a digit or a roman numeral. */
+    private static final int FIRST_CHECKER_SCALE = 4;
 
-    /** The SOL ids that belong to a checker, whatever the scale says. */
-    private static final List<String> CHECKER_SOL_IDS = List.of("7115", "7103");
+    /** The module is for branches only: a SOL id of 7000 or more is a zonal or head office. */
+    private static final int FIRST_NON_BRANCH_SOL = 7000;
+
+    private static final Map<String, Integer> ROMAN_SCALES = Map.of(
+            "I", 1, "II", 2, "III", 3, "IV", 4, "V", 5, "VI", 6, "VII", 7);
 
     private final JdbcTemplate jdbc;
     private final String schema;
+    private final String schemaOfBranches;
 
     public HrmsLookupService(JdbcTemplate jdbc,
-                              @Value("${uco.sso.hrms-schema:HRMS_DBA}") String schema) {
+                              @Value("${uco.sso.hrms-schema:HRMS_DBA}") String schema,
+                              @Value("${uco.sso.branch-schema:MHRMS_DBA}") String schemaOfBranches) {
         this.jdbc = jdbc;
         this.schema = schema == null ? "" : schema.trim();
+        this.schemaOfBranches = schemaOfBranches.trim();
     }
 
     /**
@@ -59,8 +67,20 @@ public class HrmsLookupService {
         List<String> scales = jdbc.query(sql,
                 (rs, row) -> rs.getString(1), contact.empNo());
         String scale = scales.isEmpty() ? contact.scaleCode() : scales.get(0);
+        String role = roleFor(scale, contact.solId());
+        if (role != null && !isActiveBranch(contact.solId())) {
+            role = null;
+        }
         return new StaffPrincipal(contact.empNo(), contact.name(), contact.solId(),
-                scale, contact.designation(), roleFor(scale, contact.solId()));
+                scale, contact.designation(), role);
+    }
+
+    /** True when branch_master has this SOL id as a valid branch. */
+    private boolean isActiveBranch(String solId) {
+        String sql = "SELECT COUNT(*) "
+                + "FROM " + schemaOfBranches + ".branch_master b "
+                + "WHERE b.SOL_ID = ? AND b.STATUS_FLAG = 'V'";
+        return jdbc.queryForObject(sql, Integer.class, solId.trim()) > 0;
     }
 
     /** Builds a principal from one row of employee_contact_details. */
@@ -74,13 +94,36 @@ public class HrmsLookupService {
                 roleFor(scaleCode, solId));
     }
 
-    /** A checker scale or a checker SOL id means checker; everything else is a maker. */
+    /**
+     * The role of the officer, or null when the officer may not use the module.
+     *
+     * Only branch officers (SOL id below 7000) with a scale of 1 or more may sign in.
+     * Scale 1 to 3 is a maker, scale 4 and above is a checker. A blank or unreadable
+     * scale or SOL id gets no access.
+     */
     public String roleFor(String scaleCode, String solId) {
-        String scale = scaleCode == null ? "" : scaleCode.trim().toUpperCase(Locale.ROOT);
-        String sol = solId == null ? "" : solId.trim();
-        if (CHECKER_SCALES.contains(scale) || CHECKER_SOL_IDS.contains(sol)) {
-            return StaffPrincipal.CHECKER;
+        if (!isBranchSol(solId)) {
+            return null;
         }
-        return StaffPrincipal.MAKER;
+        int scale = scaleNumber(scaleCode);
+        if (scale < 1) {
+            return null;
+        }
+        return scale >= FIRST_CHECKER_SCALE ? StaffPrincipal.CHECKER : StaffPrincipal.MAKER;
+    }
+
+    /** True for a numeric SOL id below 7000. */
+    private static boolean isBranchSol(String solId) {
+        String sol = solId == null ? "" : solId.trim();
+        return sol.matches("\\d{1,4}") && Integer.parseInt(sol) < FIRST_NON_BRANCH_SOL;
+    }
+
+    /** The scale as a number, 0 when it is blank or not understood. */
+    private static int scaleNumber(String scaleCode) {
+        String scale = scaleCode == null ? "" : scaleCode.trim().toUpperCase(Locale.ROOT);
+        if (scale.matches("\\d{1,2}")) {
+            return Integer.parseInt(scale);
+        }
+        return ROMAN_SCALES.getOrDefault(scale, 0);
     }
 }

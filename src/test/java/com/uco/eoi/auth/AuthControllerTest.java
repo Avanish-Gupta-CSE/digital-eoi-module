@@ -13,8 +13,12 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
@@ -22,8 +26,7 @@ import org.springframework.web.servlet.view.InternalResourceViewResolver;
 /**
  * Signing in: the bank SSO token, the dev one-time password, and a wrong password.
  *
- * The HRMS schema is empty here, so the lookup finds no officer and the dev
- * stand-in officer is used. That is the laptop case.
+ * HRMS and branch_master are the mock tables of db/h2-init.sql, as on a laptop.
  */
 class AuthControllerTest {
 
@@ -31,8 +34,7 @@ class AuthControllerTest {
     private static final String KEY_BASE64 = Base64.getEncoder().encodeToString(KEY);
 
     private MockMvc mockMvc() {
-        // An empty schema means "no HRMS on this machine", which is the dev case.
-        HrmsLookupService hrms = new HrmsLookupService(emptyJdbc(), "");
+        HrmsLookupService hrms = new HrmsLookupService(seededJdbc(), "HRMS_DBA", "MHRMS_DBA");
         AuthController controller = new AuthController(new SsoToken(), hrms,
                 KEY_BASE64, true, "123456", new LoginThrottle());
         return MockMvcBuilders.standaloneSetup(controller)
@@ -40,13 +42,20 @@ class AuthControllerTest {
                 .build();
     }
 
-    /** A JdbcTemplate that is never called, because the schema is empty. */
-    private JdbcTemplate emptyJdbc() {
+    /** A fresh in-memory database with the same tables and rows as the h2 profile. */
+    private JdbcTemplate seededJdbc() {
         SimpleDriverDataSource dataSource = new SimpleDriverDataSource();
         dataSource.setDriverClass(org.h2.Driver.class);
-        dataSource.setUrl("jdbc:h2:mem:authtest_" + System.nanoTime() + ";MODE=Oracle");
+        dataSource.setUrl("jdbc:h2:mem:authtest_" + System.nanoTime()
+                + ";MODE=Oracle;DB_CLOSE_DELAY=-1");
         dataSource.setUsername("sa");
         dataSource.setPassword("");
+        ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
+        for (String file : new String[] {"db/schema.sql", "db/schema-annexii-exposure.sql",
+                "db/schema-annexii-experience.sql", "db/schema-audit.sql", "db/h2-init.sql"}) {
+            populator.addScript(new ClassPathResource(file));
+        }
+        populator.execute(dataSource);
         return new JdbcTemplate(dataSource);
     }
 
@@ -105,7 +114,7 @@ class AuthControllerTest {
     @Test
     @DisplayName("the bank SSO link signs the officer in and opens the dashboard")
     void entry_signsTheOfficerIn() throws Exception {
-        mockMvc().perform(get("/entry").param("Value", encrypt("emp_id=E12345&sol_id=7115")))
+        mockMvc().perform(get("/entry").param("Value", encrypt("emp_id=200001&sol_id=0101")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/dashboard"));
     }
@@ -121,7 +130,7 @@ class AuthControllerTest {
     @Test
     @DisplayName("the correct one-time password signs the officer in")
     void login_withTheCorrectOtp_signsTheOfficerIn() throws Exception {
-        mockMvc().perform(post("/login").param("empNo", "E12345").param("otp", "123456"))
+        mockMvc().perform(post("/login").param("empNo", "100001").param("otp", "123456"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/dashboard"));
     }
@@ -129,9 +138,29 @@ class AuthControllerTest {
     @Test
     @DisplayName("a wrong one-time password is refused and the screen comes back")
     void login_withAWrongOtp_isRefused() throws Exception {
-        mockMvc().perform(post("/login").param("empNo", "E12345").param("otp", "000000"))
+        mockMvc().perform(post("/login").param("empNo", "100001").param("otp", "000000"))
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .view().name("login"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"100001,MAKER", "100002,MAKER", "200001,CHECKER", "200002,CHECKER"})
+    @DisplayName("a test officer at an active branch signs in with the role of the scale")
+    void login_givesTheRoleOfTheScale(String empNo, String role) throws Exception {
+        mockMvc().perform(post("/login").param("empNo", empNo).param("otp", "123456"))
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(result -> org.assertj.core.api.Assertions.assertThat(((StaffPrincipal)
+                        result.getRequest().getSession().getAttribute("staff")).role()).isEqualTo(role));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"300001", "300002", "300003", "999999"})
+    @DisplayName("zonal office, closed branch, no scale and unknown numbers are not signed in")
+    void login_byAnOfficerWhoDoesNotQualify_isRefused(String empNo) throws Exception {
+        mockMvc().perform(post("/login").param("empNo", empNo).param("otp", "123456"))
+                .andExpect(status().isOk())
+                .andExpect(result -> org.assertj.core.api.Assertions.assertThat(
+                        result.getRequest().getSession().getAttribute("staff")).isNull());
     }
 }

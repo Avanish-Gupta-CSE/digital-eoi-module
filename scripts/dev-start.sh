@@ -111,6 +111,21 @@ printf "GRANT SELECT ON hrms_dba.employee_contact_details TO $APP_USER;\nGRANT S
     docker exec -i "$CONTAINER" "$SQLPLUS" -s \
         "hrms_dba/hrms_dba_pwd@//localhost:$PORT/$SERVICE" >/dev/null 2>&1 || true
 
+# The branch list (MHRMS_DBA.branch_master). The bank has the real one; here it is a mock.
+BRANCH_TABLE_COUNT=$(run_as_system "
+SET PAGESIZE 0
+SET FEEDBACK OFF
+SELECT COUNT(*) FROM all_tables WHERE owner = 'MHRMS_DBA' AND table_name = 'BRANCH_MASTER';
+EXIT;
+" | tr -d '[:space:]')
+if [ "$BRANCH_TABLE_COUNT" = "0" ]; then
+    echo "==> Creating the mock branch_master (03_CREATE_BRANCH_MASTER_MOCK.sql)"
+    run_as_system "$(cat "$ROOT_DIR/db_migrations/03_CREATE_BRANCH_MASTER_MOCK.sql")
+EXIT;" >/dev/null
+fi
+run_as_system "GRANT SELECT ON mhrms_dba.branch_master TO $APP_USER;
+EXIT;" >/dev/null
+
 if [ "$RESET" -eq 1 ]; then
     echo "==> --reset: dropping the EoI tables and the sequence"
     # Children first, so the foreign keys do not block the drop.
