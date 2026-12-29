@@ -2,6 +2,10 @@
 
 <!-- Append new entries at the top, newest first. -->
 
+## 2026-12-29 — branch_master check and local bank-table mocks
+
+Owner: `sol` and `branch_master` are in `MHRMS_DBA`; mock them for local testing. Added mock `HRMS_DBA.employee_contact_details`, `employee_tenure` and `MHRMS_DBA.branch_master` (with 7 invented officers) to `db/h2-init.sql`; h2 profile now reads them. `HrmsLookupService` refuses a branch without `STATUS_FLAG='V'`. Removed `AuthController.devStaff` (any unknown number used to become a checker). Local Docker Oracle: new `03_CREATE_BRANCH_MASTER_MOCK.sql` + `dev-start.sh` step, **not run** (container down). 92 tests, guardrails ok; checked live on h2: maker/checker logins, refusals, maker cannot approve.
+
 ## 2026-12-29 — Sign-in rule from the owner (Decision 022)
 
 Checked uco-realty-v3: it has no `sol` or `branch_master` table (only HRMS `employee_contact_details` / `employee_tenure` with `STATUS_FLAG='V'`); its scale rule is 1-3 maker, 4+ checker, blank = no access. Implemented in `HrmsLookupService.roleFor`: SOL numeric and below 7000, scale 1-3 maker, 4+ checker (digit or roman), otherwise null; `AuthController` refuses a null role on `/entry` and `/login` with a plain message. Removed the SOL 7115/7103 checker rule. 21 new tests, 84 total, guardrails ok. Not done: SOL validity table check (needs table name). Dev stand-in untouched.

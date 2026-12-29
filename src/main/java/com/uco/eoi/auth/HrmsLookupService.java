@@ -10,10 +10,11 @@ import org.springframework.stereotype.Service;
 /**
  * Reads the officer's details from the bank's HRMS schema.
  *
- * Two tables are used: employee_contact_details for the name and the post,
- * employee_tenure for the scale code that is valid today. The schema name comes
- * from the property uco.sso.hrms-schema; when it is empty the lookup returns
- * null, because a laptop has no HRMS.
+ * Three tables are used: employee_contact_details for the name and the post,
+ * employee_tenure for the scale code that is valid today, and branch_master for
+ * whether the officer's branch is active (STATUS_FLAG 'V'). The schema names come
+ * from uco.sso.hrms-schema and uco.sso.branch-schema. An empty HRMS schema means
+ * there is no HRMS, and the lookup returns null.
  */
 @Service
 public class HrmsLookupService {
@@ -29,11 +30,14 @@ public class HrmsLookupService {
 
     private final JdbcTemplate jdbc;
     private final String schema;
+    private final String schemaOfBranches;
 
     public HrmsLookupService(JdbcTemplate jdbc,
-                              @Value("${uco.sso.hrms-schema:HRMS_DBA}") String schema) {
+                              @Value("${uco.sso.hrms-schema:HRMS_DBA}") String schema,
+                              @Value("${uco.sso.branch-schema:MHRMS_DBA}") String schemaOfBranches) {
         this.jdbc = jdbc;
         this.schema = schema == null ? "" : schema.trim();
+        this.schemaOfBranches = schemaOfBranches.trim();
     }
 
     /**
@@ -63,8 +67,20 @@ public class HrmsLookupService {
         List<String> scales = jdbc.query(sql,
                 (rs, row) -> rs.getString(1), contact.empNo());
         String scale = scales.isEmpty() ? contact.scaleCode() : scales.get(0);
+        String role = roleFor(scale, contact.solId());
+        if (role != null && !isActiveBranch(contact.solId())) {
+            role = null;
+        }
         return new StaffPrincipal(contact.empNo(), contact.name(), contact.solId(),
-                scale, contact.designation(), roleFor(scale, contact.solId()));
+                scale, contact.designation(), role);
+    }
+
+    /** True when branch_master has this SOL id as a valid branch. */
+    private boolean isActiveBranch(String solId) {
+        String sql = "SELECT COUNT(*) "
+                + "FROM " + schemaOfBranches + ".branch_master b "
+                + "WHERE b.SOL_ID = ? AND b.STATUS_FLAG = 'V'";
+        return jdbc.queryForObject(sql, Integer.class, solId.trim()) > 0;
     }
 
     /** Builds a principal from one row of employee_contact_details. */

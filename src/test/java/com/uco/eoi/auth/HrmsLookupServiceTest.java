@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 class HrmsLookupServiceTest {
 
-    private final HrmsLookupService hrms = new HrmsLookupService(new JdbcTemplate(), "");
+    private final HrmsLookupService hrms = new HrmsLookupService(new JdbcTemplate(), "", "");
 
     @ParameterizedTest
     @CsvSource({"1,MAKER", "2,MAKER", "3,MAKER", "I,MAKER", "iii,MAKER",

@@ -24,7 +24,7 @@ public class AuthController {
     public static final String STAFF = "staff";
 
     private static final String NO_ACCESS = "This module is for branch officers (SOL id below 7000) "
-            + "in scale 1 or above. Your posting does not qualify.";
+            + "in scale 1 or above, at an active branch. Your posting does not qualify.";
 
     private final SsoToken ssoToken;
     private final HrmsLookupService hrmsLookupService;
@@ -86,8 +86,7 @@ public class AuthController {
         if (empNo.isEmpty()) {
             return null;
         }
-        StaffPrincipal staff = hrmsLookupService.findByEmployeeNumber(empNo);
-        return staff != null ? staff : devStaff(empNo);
+        return hrmsLookupService.findByEmployeeNumber(empNo);
     }
 
     /**
@@ -149,9 +148,6 @@ public class AuthController {
         }
         StaffPrincipal staff = hrmsLookupService.findByEmployeeNumber(empNo.trim());
         if (staff == null) {
-            staff = devStaff(empNo.trim());
-        }
-        if (staff == null) {
             model.addAttribute("errorMessage",
                     "No officer is found with employee number " + empNo.trim()
                             + ". Check the number with the HRMS team.");
@@ -170,17 +166,6 @@ public class AuthController {
     private static boolean sameText(String expected, String given) {
         return MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
                 given.getBytes(StandardCharsets.UTF_8));
-    }
-
-    /**
-     * A stand-in officer for a laptop with no HRMS. Only used when the dev login is on.
-     */
-    private StaffPrincipal devStaff(String empNo) {
-        if (!devLoginEnabled) {
-            return null;
-        }
-        return new StaffPrincipal(empNo, "Dev Officer", "7115", "V", "Credit Officer",
-                StaffPrincipal.CHECKER);
     }
 
     /**

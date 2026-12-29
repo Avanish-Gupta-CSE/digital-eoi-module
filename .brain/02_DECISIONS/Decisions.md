@@ -288,6 +288,7 @@
 * **Date:** 2026-12-29
 * **Context:** The role rule was copied from the realty project (scale IV-VII or SOL 7115/7103 = checker) and was a guess. The owner gave the rule.
 * **Decision:** Only branch officers sign in: SOL id numeric and below 7000. Scale 1-3 (digit or roman) = maker; scale 4 and above = checker. Blank, 0 or unreadable scale, or a SOL id of 7000 or more, gets no access (blank scale: no access follows the realty project's RoleResolver). SOL 7115/7103 no longer make a checker. The dev stand-in officer (h2, no HRMS) is unchanged.
-* **Consequences / Rationale:** DIT and zonal staff cannot use UAT/production through HRMS. Not done: the SOL/branch validity check (`del_flg = 'N'` on a SOL table, or `status_flag = 'V'` on `branch_master`); neither table exists in this project or in uco-realty-v3 (realty uses only the HRMS tables), so the table name and schema are needed.
+* **Consequences / Rationale:** DIT and zonal staff cannot use UAT/production through HRMS.
+* **Update 2026-12-29:** the branch must also be active: `MHRMS_DBA.branch_master` row for the SOL id with `STATUS_FLAG = 'V'` (columns in use: `SOL_ID`, `SOL_DESC`, `REGION_NAME`, `STATUS_FLAG`, given by the owner). Schema name is `uco.sso.branch-schema`. The `sol` table (`del_flg`) is not used or mocked: only its flag column is known. HRMS and branch_master are mocked in `db/h2-init.sql` (and `db_migrations/03_CREATE_BRANCH_MASTER_MOCK.sql` for local Docker Oracle). The dev stand-in officer is removed: an unknown number is refused.
 * **Status:** In Force.
 
